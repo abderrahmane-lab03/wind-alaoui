@@ -1,0 +1,132 @@
+\documentclass[11pt,a4paper]{report}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{geometry}
+\geometry{top=2.3cm, bottom=2.3cm, left=2.2cm, right=2.2cm, headheight=15pt}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\usepackage{tabularx}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{array}
+\usepackage{url}
+\usepackage{hyperref}
+
+\definecolor{Navy}{HTML}{0F2744}
+\definecolor{Slate}{HTML}{334E68}
+\definecolor{Copper}{HTML}{C2410C}
+\definecolor{SoftBg}{HTML}{F4F7FA}
+\definecolor{CopperBg}{HTML}{FFF7ED}
+\definecolor{RuleCol}{HTML}{CBD5E1}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=Navy,
+    citecolor=Copper,
+    urlcolor=Navy,
+    pdftitle={Cours Complet : Modélisation NREL 5 MW + DFIG},
+    pdfauthor={Projet Wind Alaoui}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\chaptermark}[1]{\markboth{Ch.\ \thechapter\ ---\ #1}{}}
+\fancyhead[L]{\footnotesize\textcolor{Slate}{\textit{NREL 5 MW + DFIG}}}
+\fancyhead[R]{\footnotesize\textcolor{Navy}{\textbf{\leftmark}}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+% Macros pédagogiques sans dépendance externe
+\newcommand{\encadre}[2]{%
+  \par\medskip\noindent
+  \fcolorbox{Navy}{SoftBg}{%
+    \begin{minipage}{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}
+      \textbf{\textcolor{Navy}{#1}}\par\smallskip
+      #2
+    \end{minipage}%
+  }\par\medskip
+}
+
+\newcommand{\alerte}[2]{%
+  \par\medskip\noindent
+  \fcolorbox{Copper}{CopperBg}{%
+    \begin{minipage}{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}
+      \textbf{\textcolor{Copper}{#1}}\par\smallskip
+      #2
+    \end{minipage}%
+  }\par\medskip
+}
+
+\newcommand{\exemple}[2]{%
+  \par\medskip\noindent
+  \fcolorbox{RuleCol}{white}{%
+    \begin{minipage}{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}
+      \textbf{\textcolor{Slate}{Exemple numérique --- #1}}\par\smallskip
+      #2
+    \end{minipage}%
+  }\par\medskip
+}
+
+\setcounter{tocdepth}{2}
+\let\oriunderscore\_
+\renewcommand{\_}{\oriunderscore\allowbreak}
+
+\begin{document}
+\sloppy
+
+% ==================== PAGE DE GARDE ====================
+\begin{titlepage}
+\centering
+\vspace*{0.8cm}
+{\scshape\large Cours d'Ingénierie et Manuel d'Étude Autonome \par}
+\vspace{0.6cm}
+\textcolor{Navy}{\rule{\linewidth}{1.6pt}}\\[0.5cm]
+{\Huge\bfseries\textcolor{Navy}{Comprendre le Projet NREL 5 MW + DFIG}\par}
+\vspace{0.35cm}
+{\Large\itshape\textcolor{Slate}{De la physique fondamentale aux modèles MATLAB/Simulink, scripts Python et résultats T7 / T8}\par}
+\vspace{0.3cm}
+\textcolor{Copper}{\rule{\linewidth}{1.2pt}}
+
+\vspace{1.2cm}
+\begin{minipage}{0.92\textwidth}
+\encadre{Objectif pédagogique de ce manuel}{%
+Ce document est conçu comme un \textbf{véritable cours progressif} permettant de maîtriser de manière autonome l'ensemble du projet \textit{Wind Alaoui} : physique aérodynamique, dynamique mécanique à l'arbre rapide, théorie et implantation $d$-$q$ de la génératrice asynchrone à double alimentation (DFIG), architecture réelle des modèles \texttt{.slx} et scripts Python, analyse critique des campagnes \texttt{T7} et \texttt{T8}, préparation à la soutenance et parcours d'apprentissage structuré.
+\par\smallskip
+Toutes les valeurs numériques, équations implémentées, noms de fichiers et limites scientifiques présentés ici proviennent directement de l'audit des sources archivées dans \texttt{LIVRAISON\_FINALE\_NREL5MW\_DFIG/} et \texttt{simulation/}. Aucune simulation n'a été relancée et aucune donnée n'a été extrapolée.}
+\end{minipage}
+
+\vfill
+\begin{tabularx}{0.95\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Système étudié} & Turbine offshore NREL 5 MW (rotor 126 m, $N = 97{:}1$) + DFIG 6 MVA / 690 V / 60 Hz \\
+\textbf{Outils du projet} & MATLAB/Simulink (\texttt{ode4}, $\Delta t = 1\text{ ms}$) et scripts Python de référence/audit \\
+\textbf{Référentiel audité} & \texttt{LIVRAISON\_FINALE\_NREL5MW\_DFIG/} (modèles figés, CSV, JSON, rapport final) \\
+\textbf{Statut méthodologique} & Séparation stricte NREL vs modèle DFIG équivalent ; limites explicites \\
+\bottomrule
+\end{tabularx}
+\vspace{1.0cm}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+% ==================== CHAPITRES ====================
+\input{chapters/part01.tex}
+\input{chapters/part02.tex}
+\input{chapters/part03.tex}
+\input{chapters/part04.tex}
+\input{chapters/part05.tex}
+\input{chapters/part06.tex}
+\input{chapters/part07.tex}
+\input{chapters/part08.tex}
+\input{chapters/part09.tex}
+\input{chapters/part10.tex}
+\input{chapters/biblio.tex}
+
+\end{document}

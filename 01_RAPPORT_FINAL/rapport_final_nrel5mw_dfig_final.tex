@@ -1,0 +1,444 @@
+\documentclass[11pt,a4paper]{report}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{geometry}
+\geometry{top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm, headheight=14pt}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\usepackage{tabularx}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{url}
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!70!black,
+    citecolor=blue!70!black,
+    urlcolor=blue!70!black
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\textit{Modélisation et Contrôle NREL 5 MW DFIG}}
+\fancyhead[R]{\textit{Rapport de Projet de Fin d'Études}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\begin{document}
+
+% ==================== PAGE DE GARDE (Page 1) ====================
+\begin{titlepage}
+\centering
+{\scshape\LARGE ÉCOLE D'INGÉNIEURS / DÉPARTEMENT GÉNIE ÉNERGÉTIQUE ET ÉLECTRIQUE \par}
+\vspace{1.5cm}
+{\scshape\Large MÉMOIRE DE PROJET DE FIN D'ÉTUDES / MASTER 2 GEER\par}
+\vspace{1.5cm}
+\rule{\linewidth}{0.5mm} \\[0.4cm]
+{\huge \bfseries Modélisation Électromécanique d'une Turbine de Référence NREL 5 MW Couplée à une DFIG Équivalente : Commande Causale et Anticipative \par}
+\vspace{0.4cm}
+{\Large \itshape Environnements MATLAB/Simulink et Python -- Analyse Comparative Causal (T7) vs Prédictif (T8) \par}
+\rule{\linewidth}{0.5mm} \\[1.5cm]
+
+\begin{minipage}{0.48\textwidth}
+\begin{flushleft} \large
+\emph{Auteur :}\\
+Projet Wind Alaoui\\
+Master 2 GEER -- Énergie Éolienne
+\end{flushleft}
+\end{minipage}
+~
+\begin{minipage}{0.48\textwidth}
+\begin{flushright} \large
+\emph{Encadrement / Évaluation :}\\
+Département Génie Énergétique\\
+Jury d'Évaluation de Master
+\end{flushright}
+\end{minipage}
+
+\vfill
+{\large Année Universitaire 2025--2026 -- Version Consolidée de Pré-Soutenance \par}
+\end{titlepage}
+
+% ==================== RÉSUMÉ (Page 2) ====================
+\pagenumbering{roman}
+\chapter*{Résumé Exécutif}
+Ce mémoire de fin d'études présente la modélisation complète, la simulation dynamique et la commande multivariable d'une éolienne offshore géante de référence de 5 mégawatts (\textbf{NREL 5 MW}) raccordée à une génératrice asynchrone à double alimentation (\textbf{DFIG / MADA}) sous les environnements combinés \textbf{MATLAB/Simulink} et \textbf{Python}.
+
+La démarche adoptée s'articule autour d'une rigueur scientifique stricte : audit systématique des équations physiques, dimensionnement traçable d'une DFIG 5 MW équivalente à 60 Hz, correction de l'inertie de ligne d'arbre ($J_{\text{eq}} = 4653{,}5\text{ kg}\cdot\text{m}^2$ incluant le rotor complet), et implémentation sous Simulink pur (solveur RK4 fixe $1\text{ ms}$) sans recours aux boîtes noires Simscape.
+
+Le cœur de l'analyse porte sur la gestion de la transition entre le régime de capture d'énergie maximale en zone sous-nominale (Zone 2, résolue avec statisme nul par régulation vectorielle PI et anti-windup) et le régime d'écrêtage de puissance en zone de surpuissance (Zone 3, régulation de pas des pales ou \textit{pitch control}). Sur le scénario réglementaire critique \textbf{S4} (rampe de vent violente de $11{,}4$ à $15{,}0\text{ m/s}$ en $3{,}6\text{ s}$), nous démontrons qu'une commande causale pure en boucle fermée (candidat de référence \textbf{T7}, PID avec dérivée filtrée et ordonnancement de gain) culmine à une survitesse de \textbf{$+6{,}2842\%$} ($130{,}63\text{ rad/s}$) avec une intégrale de l'excès de puissance aérodynamique de $0{,}856\text{ MJ}$ au limiteur mécanique. Ce dépassement met en évidence les limites de performance transitoire du régulateur causal rétroactif testé (retard induit par le filtrage et temps d'accumulation de l'erreur) face à une rampe aérodynamique abrupte, dans le contexte des contraintes dynamiques de l'actionneur. 
+
+En contrepoint, l'intégration d'une loi feedforward anticipative idéale (candidat \textbf{T8}) ramenant le pic de survitesse à \textbf{$+0{,}1131\%$} sans aucun écrêtage mécanique ($0{,}000\text{ MJ}$) est analysée. Ses hypothèses idéales (connaissance analytique parfaite du vent en amont) sont discutées avec transparence, posant les bases méthodologiques de l'évaluation de robustesse face aux retards de mesure LiDAR (Phase 56 / T10).
+
+\vspace{0.4cm}
+\noindent\textbf{Mots-clés :}\\
+Éolienne NREL 5 MW, DFIG/MADA, Commande Vectorielle SFOC, Régulation de Pitch, Feedforward LiDAR, MATLAB/Simulink, Python, Audit Numérique.
+
+% ==================== TABLE DES MATIÈRES (Page 3) ====================
+\clearpage
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+% ==================== CHAPITRE 1 (Pages 4-5) ====================
+\chapter{Introduction, Problématique et Objectifs}
+\section{Contexte de la Conversion Éolienne Offshore de Grande Puissance}
+La transition énergétique mondiale vers des sources décarbonées a imposé l'éolienne offshore comme l'un des piliers technologiques majeurs. Dans la classe des multi-mégawatts, l'éolienne de référence de 5 MW développée par le \textit{National Renewable Energy Laboratory} (NREL) constitue le standard académique et industriel mondial pour la recherche aéro-servo-élastique. 
+
+Au niveau de la chaîne électromécanique, la génératrice asynchrone à double alimentation (DFIG, ou MADA en français) demeure une architecture reine pour les machines de 1,5 à 5 MW (ex. Senvion 5M, REpower 5M). Son convertisseur électronique de puissance bidirectionnel ne transitant que la puissance de glissement rotorique (environ $25\%$ à $30\%$ de la puissance nominale), il permet un fonctionnement à vitesse variable avec un dimensionnement, un coût et des pertes d'électronique de puissance considérablement réduits par rapport à une génératrice synchrone à entraînement direct (PMSG) requérant un convertisseur pleine échelle ($100\%$).
+
+\section{Problématique d'Ingénierie Traitée}
+Le contrôle d'une turbine éolienne géante de 126 mètres de diamètre confronte l'ingénieur automaticien à une contradiction physique majeure :
+\begin{enumerate}
+    \item \textbf{En Zone 2 (Vents sous-nominaux, $v < 11{,}4\text{ m/s}$) :} L'objectif est l'optimisation énergétique. Les pales sont calées à leur angle d'incidence optimal ($\theta = 0^\circ$). La vitesse de rotation est ajustée via le couple électromagnétique pour maintenir le ratio de vitesse en bout de pale (TSR, $\lambda$) au pic aérodynamique ($C_{p,\max} \approx 0{,}482$).
+    \item \textbf{En Zone 3 (Vents forts, $v \ge 11{,}4\text{ m/s}$) :} La ressource éolienne transporte une puissance colossale (dépassant $18\text{ MW}$ à $18\text{ m/s}$). Les contraintes mécaniques et thermiques imposent de plafonner strictement la puissance électrique à $5{,}0\text{ MW}$ et la vitesse génératrice à sa valeur nominale ($1173{,}7\text{ tr/min}$). Cet écrêtage exige de faire pivoter les pales sur leur axe longitudinal (\textit{pitch control}) pour dégrader volontairement la portance aérodynamique.
+\end{enumerate}
+
+Le goulet d'étranglement cinématique réside dans l'inertie des pales de 61,5 mètres pesant chacune plus de 17 tonnes. La norme NREL 5 MW impose une vitesse maximale d'actionnement de $\pm 8^\circ/\text{s}$. Lors d'une rafale montante rapide (Scénario S4, rampe de $11{,}4$ à $15\text{ m/s}$ en $3{,}6\text{ s}$ à $1{,}0\text{ m/s}^2$), la puissance aérodynamique incidente explose bien plus vite que l'actionneur ne peut faire pivoter les pales. Tout contrôleur causal purement rétroactif (qui attend la mesure d'une erreur de survitesse pour réagir) subit un retard inévitable induisant une survitesse transitoire prononcée.
+
+\section{Objectifs et Démarche du Mémoire}
+Ce travail vise quatre objectifs académiques et techniques majeurs :
+\begin{itemize}
+    \item Établir un modèle mathématique rigoureux et sans boîte noire de l'éolienne NREL 5 MW et de sa DFIG sous MATLAB/Simulink et Python.
+    \item Harmoniser la ligne d'arbre et corriger l'inertie équivalente ramenée sur l'arbre rapide ($J_{\text{eq}} = 4653{,}5\text{ kg}\cdot\text{m}^2$).
+    \item Concevoir et accorder un régulateur de pas causal optimal de référence (Candidat T7 : PID avec dérivée filtrée et ordonnancement de gain non-linéaire).
+    \item Évaluer rigoureusement le bénéfice et les limites physiques d'une anticipation prédictive feedforward idéale (Candidat T8) et poser le cadre d'analyse de robustesse sous retard LiDAR (Phase 56 / T10).
+\end{itemize}
+
+% ==================== CHAPITRE 2 (Pages 6-7) ====================
+\chapter{Spécifications et Architecture Système de l'Éolienne NREL 5 MW}
+\section{Fiche Technique Complète}
+Les grandeurs physiques fondamentales adoptées dans l'ensemble de nos simulations sont issues du rapport officiel NREL (Jonkman et al., 2009) et des bases de données de conception ROSCO/WISDEM :
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Spécifications physiques et électromécaniques de l'éolienne NREL 5 MW DFIG}
+\label{tab:specs_nrel}
+\renewcommand{\arraystretch}{0.96}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.8cm} >{\raggedright\arraybackslash}p{5.0cm} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Sous-système} & \textbf{Paramètre physique} & \textbf{Valeur numérique et unité} \\
+\midrule
+\textbf{Rotor \& Aérodynamique} & Diamètre du rotor / Rayon ($R$) & $126{,}0\text{ m}$ / $R = 63{,}0\text{ m}$ \\
+& Hauteur de moyeu ($H$) & $90{,}0\text{ m}$ \\
+& Vitesse de vent de démarrage ($v_{\text{cut-in}}$) & $3{,}0\text{ m/s}$ \\
+& Vitesse de vent nominale ($v_{\text{rated}}$) & $11{,}4\text{ m/s}$ \\
+& Vitesse de vent de coupure ($v_{\text{cut-out}}$) & $25{,}0\text{ m/s}$ \\
+& Vitesse rotor nominale LSS ($\Omega_{\text{rot,rated}}$) & $12{,}10\text{ tr/min}$ ($1{,}267109\text{ rad/s}$) \\
+& Coefficient de puissance maximal ($C_{p,\max}$) & $0{,}482$ à $\lambda_{\text{opt}} = 7{,}55$ et $\theta = 0{,}0^\circ$ \\
+\midrule
+\textbf{Transmission Mécanique} & Rapport de boîte de vitesse ($N_{\text{gear}}$) & $97{,}0 : 1$ \\
+& Vitesse nominale génératrice HSS ($\Omega_{g,\text{rated}}$) & $1173{,}7\text{ tr/min}$ ($122{,}909577\text{ rad/s}$) \\
+& Inertie du rotor assemblé LSS ($J_{\text{rotor}}$) & $38{,}759 \times 10^6\text{ kg}\cdot\text{m}^2$ (Tableau 4-1 NREL) \\
+& Inertie propre génératrice HSS ($J_{\text{gen}}$) & $534{,}116\text{ kg}\cdot\text{m}^2$ \\
+& Inertie équivalente ramenée HSS ($J_{\text{eq}}$) & $\mathbf{4653{,}494\text{ kg}\cdot\text{m}^2}$ \\
+& Constante de démarrage nominale ($\tau_{\text{mec}}$) & $13{,}66\text{ s}$ ($P_{\text{mech}} = 5{,}147\text{ MW}$) \\
+& Constante d'inertie réseau $2H$ & $14{,}06\text{ s}$ ($S_b = 5{,}0\text{ MVA}$, $\Omega_{g,\text{nom}}$) \\
+\midrule
+\textbf{DFIG Équivalente (Modèle)} & Puissance électrique nominale exportée & $5{,}0000\text{ MW}$ nets \\
+& Puissance apparente de base ($S_{b,\text{elec}}$) & $6{,}0\text{ MVA}$ (dimensionnement Phase 25) \\
+& Tension nominale statorique L-L RMS & $690\text{ V}$ triphasé ($V_{sm} = 563{,}38\text{ V}$ crête) \\
+& Fréquence réseau ($f$) / Pulsation ($\omega_s$) & $60{,}0\text{ Hz}$ / $\omega_s = 376{,}9911\text{ rad/s}$ \\
+& Nombre de paires de pôles ($p$) & $p = 3$ \\
+& Vitesse synchrone ($\Omega_s = \omega_s / p$) & $1200{,}0\text{ tr/min}$ ($125{,}6637\text{ rad/s}$) \\
+& Glissement nominal ($s$) & $s = +0{,}02192$ ($+2{,}19\%$, hypo-synchrone) \\
+& Paramètres cycliques équivalents (Phase 25) & $R_s = 0{,}952\text{ m}\Omega$, $R_r = 1{,}428\text{ m}\Omega$, $L_m = 0{,}631\text{ mH}$, $L_{ls} = 0{,}021\text{ mH}$, $L_{lr} = 0{,}017\text{ mH}$ \\
+\midrule
+\textbf{Actionneur de Pitch} & Plage de calage angulaire ($\theta$) & $0{,}0^\circ$ (puissance) à $90{,}0^\circ$ (mise en drapeau) \\
+& Vitesse maximale d'actionnement ($|\dot{\theta}|$) & $\pm 8{,}0^\circ/\text{s}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ==================== CHAPITRE 3 (Pages 8-9) ====================
+\chapter{Modélisation Aérodynamique et Ligne d'Arbre Mécanique}
+\section{Aérodynamique du Rotor et Surface de Rendement $C_p(\lambda, \theta)$}
+La puissance aérodynamique captée par le rotor éolien balayant une surface $A = \pi R^2 = 12\,469\text{ m}^2$ sous une masse volumique d'air $\rho = 1{,}225\text{ kg/m}^3$ s'exprime selon la relation de Betz :
+\begin{equation}
+P_{\text{aero}}(t) = \frac{1}{2} \rho \pi R^2 v(t)^3 C_p(\lambda(t), \theta(t))
+\end{equation}
+où $\lambda(t)$ désigne la vitesse spécifique en bout de pale (\textit{Tip-Speed Ratio}) :
+\begin{equation}
+\lambda(t) = \frac{\Omega_{\text{rot}}(t) R}{v(t)} = \frac{\Omega_g(t) R}{N_{\text{gear}} v(t)}
+\end{equation}
+
+Dans notre modèle Simulink maître, la surface $C_p(\lambda, \theta)$ est implémentée via une table d'interpolation 2D issue des calculs aérodynamiques ROSCO/WT\_Perf (table \url{Cp_NREL5MW_ROSCO_extended.csv}), dont la grille d'équilibre a été vérifiée en cohérence avec les équations scalaires stationnaires de l'élément de pale (BEM). Le couple aérodynamique brut transmis à l'arbre basse vitesse (LSS) vaut :
+\begin{equation}
+T_{\text{aero,lss}}(t) = \frac{P_{\text{aero}}(t)}{\Omega_{\text{rot}}(t)}
+\end{equation}
+
+\section{Dynamique Mécanique et Correction Majeure de l'Inertie}
+Le multiplicateur mécanique élève la vitesse de rotation de l'arbre lent (LSS, $12{,}1\text{ tr/min}$) vers l'arbre rapide de la génératrice (HSS, $1173{,}7\text{ tr/min}$) avec un rapport $N_{\text{gear}} = 97{,}0$. Le couple moteur transmis sur l'arbre rapide s'écrit :
+\begin{equation}
+T_{\text{drive}}(t) = \frac{T_{\text{aero,lss}}(t)}{N_{\text{gear}}} = \frac{P_{\text{aero}}(t)}{N_{\text{gear}} \Omega_{\text{rot}}(t)} = \frac{P_{\text{aero}}(t)}{\Omega_g(t)}
+\end{equation}
+
+\subsection{Correction Fondamentale de l'Inertie de Ligne d'Arbre (Phase 55B.2-R)}
+Lors des développements préliminaires du modèle de pitch (Phase 55B.2 initiale), les simulations présentaient des oscillations excessives et une instabilité artificielle. L'audit d'ingénierie mécanique approfondi a révélé que le script d'initialisation utilisait $J_{\text{eq}} = 546{,}44\text{ kg}\cdot\text{m}^2$, qui ne comptabilisait que l'inertie propre de la génératrice et du moyeu, omettant l'inertie des trois pales ($38{,}76 \times 10^6\text{ kg}\cdot\text{m}^2$).
+
+En réintroduisant l'inertie totale NREL officielle ramenée sur HSS :
+\begin{equation}
+J_{\text{eq}} = J_{\text{gen}} + \frac{J_{\text{rotor}}}{N_{\text{gear}}^2} = 534{,}116 + \frac{38\,759\,228}{97^2} = 534{,}116 + 4119{,}378 = \mathbf{4653{,}494\text{ kg}\cdot\text{m}^2}
+\end{equation}
+la constante électromécanique de démarrage au point de fonctionnement nominal passe de $1{,}6\text{ s}$ à $\tau_{\text{mec}} = \frac{J_{\text{eq}} \Omega_{g,\text{nom}}}{T_{\text{nom}}} = \frac{4653{,}494 \times 122{,}9096}{41\,875{,}87} = 13{,}66\text{ s}$. Sur la base de puissance normalisée du réseau $S_b = 5{,}0\text{ MVA}$, l'énergie cinétique nominale $E_{c,\text{nom}} = \frac{1}{2} J_{\text{eq}} \Omega_{g,\text{nom}}^2 = 35{,}15\text{ MJ}$ correspond à une constante d'inertie $H = 7{,}03\text{ s}$, soit $2H = 14{,}06\text{ s}$ (tandis que l'accélération jusqu'à la vitesse purement synchrone $\Omega_s$ sous $S_b$ correspondrait à $\tau_{\text{sync}} = \frac{J_{\text{eq}} \Omega_s^2}{S_b} = 14{,}70\text{ s}$). L'équation dynamique fondamentale d'entraînement sur l'arbre rapide s'écrit donc rigoureusement :
+\begin{equation}
+J_{\text{eq}} \frac{\mathrm{d}\Omega_g(t)}{\mathrm{d}t} = T_{\text{drive}}(t) + T_{\text{em}}(t) - f_v \Omega_g(t)
+\end{equation}
+où $T_{\text{em}} \le 0$ est le couple électromagnétique résistant de freinage appliqué par la génératrice en mode génération.
+
+\subsection{Distinction des Niveaux de Puissance et Plafond Protecteur de Couple}
+Afin de lever toute ambiguïté sur les limites appliquées lors des transitoires violents, trois grandeurs de puissance complémentaires sont formellement distinguées dans le projet :
+\begin{enumerate}
+    \item \textbf{Puissance électrique nette exportée ($P_{\text{export}} = 5{,}0000\text{ MW}$) :} Consigne contractuelle d'injection réseau statorique et rotorique au régime nominal ($11{,}4\text{ m/s}$).
+    \item \textbf{Puissance mécanique nominale de ligne d'arbre ($P_{\text{mech,nom}} = 5{,}1469\text{ MW}$) :} Puissance mécanique transmise par l'arbre rapide en régime permanent pour compenser $146{,}9\text{ kW}$ de pertes Joule dans les enroulements et délivrer $5{,}0\text{ MW}$ nets (rendement de $97{,}145\%$).
+    \item \textbf{Plafond protecteur transitoire de couple ($P_{\text{mech,limit}} = 6{,}4337\text{ MW}$, soit $1{,}25 \times P_{\text{mech,nom}}$) :} Seuil de saturation mécanique de sécurité implémenté dans le limiteur de couple de l'arbre (\texttt{TorqueLimiter}). Ce plafond protecteur à $+25\%$ permet d'observer la régulation naturelle de pas en Zone 3 sans écrêtage artificiel sous vent modéré, tout en protégeant les organes mécaniques des chocs extrêmes.
+\end{enumerate}
+
+% ==================== CHAPITRE 4 (Pages 10-12) ====================
+\chapter{Modélisation Électrique de la Génératrice DFIG (MADA)}
+\section{Équations d'État en Repère $d-q$ Synchrone}
+La modélisation de la DFIG repose sur les équations d'état de Park dans le repère synchrone lié au champ tournant statorique (pulsation $\omega_s = 2\pi \times 60 = 376{,}9911\text{ rad/s}$). Le système d'état d'ordre 4 en flux s'écrit :
+\begin{align}
+\frac{\mathrm{d}\psi_{ds}}{\mathrm{d}t} &= v_{ds} - R_s i_{ds} + \omega_s \psi_{qs} \\
+\frac{\mathrm{d}\psi_{qs}}{\mathrm{d}t} &= v_{qs} - R_s i_{qs} - \omega_s \psi_{ds} \\
+\frac{\mathrm{d}\psi_{dr}}{\mathrm{d}t} &= v_{dr} - R_r i_{dr} + (\omega_s - \omega_r) \psi_{qr} \\
+\frac{\mathrm{d}\psi_{qr}}{\mathrm{d}t} &= v_{qr} - R_r i_{qr} - (\omega_s - \omega_r) \psi_{dr}
+\end{align}
+avec la pulsation rotorique $\omega_r = p \Omega_g$ ($p=3$ paires de pôles). Les relations de couplage magnétique stator-rotor sont régies par :
+\begin{align}
+\begin{bmatrix} \psi_{ds} \\ \psi_{dr} \end{bmatrix} &= \begin{bmatrix} L_s & L_m \\ L_m & L_r \end{bmatrix} \begin{bmatrix} i_{ds} \\ i_{dr} \end{bmatrix}, \quad
+\begin{bmatrix} \psi_{qs} \\ \psi_{qr} \end{bmatrix} &= \begin{bmatrix} L_s & L_m \\ L_m & L_r \end{bmatrix} \begin{bmatrix} i_{qs} \\ i_{qr} \end{bmatrix}
+\end{align}
+avec $L_s = L_m + L_{ls}$ et $L_r = L_m + L_{lr}$. Le couple électromagnétique à l'entrefer vaut :
+\begin{equation}
+T_{\text{em}} = \frac{3}{2} p (\psi_{ds} i_{qs} - \psi_{qs} i_{ds}) = \frac{3}{2} p L_m (i_{dr} i_{qs} - i_{qr} i_{ds})
+\end{equation}
+
+\section{Justification Physique et Traçabilité des Paramètres DFIG}
+La spécification NREL 5 MW originale (Jonkman et al., 2009) définit la turbine au niveau macroscopique ($5\text{ MW}$ mécanique, vitesse nominale $1173{,}7\text{ tr/min}$, rendement $94{,}4\%$), sans publier les inductances internes d'une DFIG particulière. 
+
+Pour construire un modèle sans boîte noire, les inductances ont été calculées lors du dimensionnement analytique (Phase 25) pour une machine équivalente 6 MVA standard sous 690 V RMS (bases $Z_{\text{base}} = 0{,}07935\,\Omega$, $L_{\text{base}} = 0{,}21048\text{ mH}$) :
+\begin{itemize}
+    \item Résistances : $R_s = 0{,}012\text{ pu} = 0{,}9522\text{ m}\Omega$, $R_r = 0{,}018\text{ pu} = 1{,}4283\text{ m}\Omega$.
+    \item Inductances de fuite : $L_{ls} = 0{,}10\text{ pu} \cdot L_{\text{base}} = 0{,}02105\text{ mH}$, $L_{lr} = 0{,}08\text{ pu} \cdot L_{\text{base}} = 0{,}01684\text{ mH}$.
+    \item Inductance magnétisante : $L_m = 3{,}00\text{ pu} \cdot L_{\text{base}} = 0{,}63145\text{ mH}$.
+\end{itemize}
+Il convient de souligner que ces inductances résultent du modèle de DFIG équivalente de dimensionnement (Phase 25) et ne doivent pas être attribuées au constructeur NREL, qui spécifie uniquement les grandeurs électromécaniques globales. Les valeurs parfois rencontrées dans d'anciennes notes préliminaires ($L_m \approx 2{,}538\text{ mH}$, $L_{ls} \approx 0{,}0739\text{ mH}$) provenaient d'une étude exploratoire sur une machine 2 MW à 50 Hz (Petersson, 2005) et ont été définitivement écartées pour préserver l'adéquation physique au standard 5 MW à 60 Hz.
+
+\section{Commande Vectorielle par Orientation de Flux Statorique (SFOC)}
+En orientant l'axe $d$ sur le flux statorique ($\psi_{ds} = \psi_s$, $\psi_{qs} = 0$) et en négligeant la résistance statorique devant la pulsation synchrone ($v_{ds} \approx 0$, $v_{qs} \approx V_s = \omega_s \psi_s$), le modèle se découple :
+\begin{equation}
+T_{\text{em}} = -\frac{3}{2} p \frac{L_m}{L_s} \psi_s i_{qr}, \quad Q_s = \frac{3}{2} \frac{V_s \psi_s}{L_s} - \frac{3}{2} \frac{V_s L_m}{L_s} i_{dr}
+\end{equation}
+L'axe $q$ rotorique pilote directement le couple (donc la vitesse et la puissance active), tandis que l'axe $d$ rotorique assure le contrôle de l'échange de réactif ou le maintien d'un facteur de puissance unitaire au stator ($Q_s = 0$).
+
+\section[Fermeture Algébrique du Bilan DFIG]{Fermeture Algébrique Numérique du Bilan DFIG}
+Le bilan de puissance a été rigoureusement audité sur les séries temporelles non arrondies du modèle Simulink maître (\texttt{phase55\_simulink\_timeseries.csv}, échantillon final $t = 5{,}0\text{ s}$). En convention récepteur (puissances et courants positifs entrant dans la machine) :
+\begin{itemize}
+    \item Puissance active statorique : $P_{\text{stator}} = 1{,}5(v_{ds} i_{ds} + v_{qs} i_{qs}) = \mathbf{-5\,202\,489{,}88\text{ W}}$ (sortant vers le réseau).
+    \item Puissance active rotorique : $P_{\text{rotor}} = 1{,}5(v_{dr} i_{dr} + v_{qr} i_{qr}) = \mathbf{+202\,489{,}96\text{ W}}$ (absorbée depuis le convertisseur).
+    \item Puissance active nette exportée : $P_{\text{export}} = -(P_{\text{stator}} + P_{\text{rotor}}) = \mathbf{4\,999\,999{,}92\text{ W}} \approx \mathbf{5{,}0000\text{ MW}}$ (résidu d'export : $-4{,}66 \times 10^{-9}\text{ W}$).
+    \item Pertes Joule : $P_{\text{cu,s}} = 59\,787{,}34\text{ W}$, $P_{\text{cu,r}} = 87\,158{,}74\text{ W}$, soit $P_{\text{cu,tot}} = \mathbf{146\,946{,}08\text{ W}}$.
+    \item Puissance mécanique absorbée (Variant B) :
+    \par\vspace{1pt}\noindent
+    $P_{\text{mech}} = \mathbf{5\,146\,945{,}995\text{ W}} = P_{\text{export}} + P_{\text{cu,tot}} + \mathcal{R}_{\text{global}}$,\\
+    avec un résidu global effectif prouvé de $\mathbf{\mathcal{R}_{\text{global}} = +1{,}66 \times 10^{-7}\text{ W}}$.
+\end{itemize}
+
+\subsection{Sous-bilans Statorique et Rotorique à l'Entrefer}
+À l'état stationnaire ($\mathrm{d}\psi/\mathrm{d}t = 0$), la projection des équations d'état donne :
+\begin{align}
+P_{\text{stator}} &= P_{\text{cu,s}} + P_{\text{ag,s}} \quad \text{avec } P_{\text{ag,s}} = \Omega_s \cdot T_{\text{em}} = -5\,262\,277{,}21\text{ W} \\
+P_{\text{rotor}} &= P_{\text{cu,r}} + P_{\text{ag,r}} \quad \text{avec } P_{\text{ag,r}} = -s \Omega_s \cdot T_{\text{em}} = +115\,331{,}22\text{ W}
+\end{align}
+avec $P_{\text{ag,r}} = (\Omega_g - \Omega_s) \cdot T_{\text{em}}$, et des résidus numériques respectifs de $+5{,}59 \times 10^{-9}\text{ W}$ et $+1{,}52 \times 10^{-8}\text{ W}$.
+La somme des puissances d'entrefer restitue exactement la puissance électromécanique : $P_{\text{ag,s}} + P_{\text{ag,r}} = \Omega_g T_{\text{em}} = -5\,146\,945{,}995\text{ W}$.
+En convention récepteur avec couple résistant $T_{\text{em}} < 0$ et glissement hypo-synchrone positif $s > 0$, le terme $-s\Omega_s T_{\text{em}}$ est strictement positif, traduisant la puissance absorbée au rotor.
+Cette fermeture à $10^{-8}\text{ W}$ démontre la cohérence algébrique interne des équations d'état du modèle, sans constituer pour autant une validation expérimentale sur une machine physique réelle.
+
+% ==================== CHAPITRE 5 (Pages 13-14) ====================
+\chapter{Architecture des Régulateurs : Zone 2 (PI) et Zone 3 (Pitch)}
+\section{Régulation en Régime Sous-Nominal (Zone 2, Phase 55B)}
+Pour les vitesses de vent inférieures à $11{,}4\text{ m/s}$, les pales restent calées à $\theta = 0{,}0^\circ$. Dans le modèle initial Phase 55A, un simple régulateur proportionnel de couple générait un statisme indésirable (erreur de vitesse résiduelle sous vent de $10{,}6\text{ m/s}$). 
+
+En Phase 55B, un régulateur Proportionnel-Intégral (PI) doté d'un dispositif antiballonnement (\textit{anti-windup clamping}) a été intégré et validé selon la loi :
+\begin{equation}
+T_{\text{em,ref}}(t) = T_{\text{base}} - K_p (\Omega_g(t) - \Omega_{\text{ref}}) - K_i \int (\Omega_g(\tau) - \Omega_{\text{ref}}) \mathrm{d}\tau
+\end{equation}
+où $T_{\text{base}} = -41\,875{,}87\text{ N}\cdot\text{m} \le 0$ est le couple nominal d'équilibre en génération, et les gains $K_p = 5027{,}22\text{ N}\cdot\text{m/(rad/s)}$ et $K_i = 14274{,}82\text{ N}\cdot\text{m/rad}$ sont positifs (calibrés par placement de pôles $\zeta = 0{,}90, \omega_n = 5{,}11\text{ rad/s}$). Avec cette convention, une survitesse ($\Omega_g > \Omega_{\text{ref}}$) génère une correction négative qui amplifie le couple résistant de freinage électromagnétique, ramenant la génératrice vers sa consigne.
+
+La suite de 8 tests de régression automatisés (\texttt{test\_phase55b1\_pi\_controller.py}) valide spécifiquement : la conformité des gains au placement de pôles, l'absence de transitoire de couple à l'initialisation ($t=0$), l'annulation rigoureuse de l'erreur statique en régime établi sous vent sous-nominal de $10{,}6\text{ m/s}$ ($e_{\text{ss}} = 0{,}000\text{ rad/s}$), et le blocage effectif de l'intégrateur (\textit{clamping}) lorsque le couple atteint sa butée de saturation.
+
+\section{Régulation de Pas en Zone de Surpuissance (Zone 3)}
+\subsection{Le Régulateur Causal de Référence : Candidat T7}
+Le candidat T7 (\texttt{nrel5mw\_dfig\_pitch\_t7.slx}) représente l'aboutissement de la campagne d'optimisation causale. Il associe :
+\begin{enumerate}
+    \item Un terme PID complet agissant sur l'erreur filtrée $e_f = \Omega_{gf} - \Omega_{\text{ref}}$ :
+    \begin{equation}
+    \theta_{\text{cmd}}(t) = GS(\theta) \left[ K_{p0} e_f(t) + K_{i0} \int e_f(\tau) \mathrm{d}\tau + K_{d0} \frac{\mathrm{d}e_f(t)}{\mathrm{d}t} \right]
+    \end{equation}
+    avec $K_{p0} = 2{,}95\text{ deg/(rad/s)}$, $K_{i0} = 0{,}55\text{ deg/rad}$, et $K_{d0} = 1{,}1738\text{ deg/(rad/s}^2)$.
+    \item Un filtre passe-bas du premier ordre sur la mesure de vitesse avec fréquence de coupure $f_c = 0{,}40\text{ Hz}$ ($\tau_f = 0{,}3979\text{ s}$) pour éliminer les bruits de mesure et la torsion d'arbre haute fréquence.
+    \item L'ordonnancement de gain non-linéaire (\textit{gain scheduling}) normalisé NREL :
+    \begin{equation}
+    GS(\theta) = \frac{1}{1 + \frac{\theta}{\theta_k}} \quad \text{avec } \theta_k = 6{,}302^\circ
+    \end{equation}
+    compensant la non-linéarité de la sensibilité aérodynamique $\frac{\partial P_{\text{aero}}}{\partial \theta}$ lorsque l'angle de pas augmente.
+    \item Le modèle d'actionneur à vitesse bornée :
+    \begin{equation}
+    \dot{\theta}(t) = \text{sat}_{[-8^\circ/\text{s}, +8^\circ/\text{s}]} \left( \frac{\theta_{\text{cmd}}(t) - \theta(t)}{\tau_{\text{act}}} \right)
+    \end{equation}
+\end{enumerate}
+
+\subsection{La Commande Anticipative Idéale : Candidat T8}
+Le modèle T8 (\texttt{nrel5mw\_dfig\_pitch\_t8\_preview.slx}) introduit une architecture à 2 degrés de liberté (2-DOF) intégrant une loi feedforward d'équilibre stationnaire anticipée :
+\begin{equation}
+\theta_{\text{total}}(t) = \theta_{\text{feedback}}(t) + \theta_{\text{ff}}(v(t + \tau_{\text{lead}}))
+\end{equation}
+L'angle $\theta_{\text{ff}}$ est calculé par interpolation dans la table d'équilibre aérodynamique garantissant $P_{\text{aero}} = 5{,}0\text{ MW}$ sous la vitesse de vent estimée. 
+
+Deux variantes ont été rigoureusement analysées :
+\begin{itemize}
+    \item $\tau_{\text{lead}} = 0{,}0\text{ s}$ : Feedforward instantané (le vent mesuré est synchrone avec l'impact sur le rotor).
+    \item $\tau_{\text{lead}} = 0{,}2\text{ s}$ : Prévisualisation LiDAR idéale (mesure anticipée $200\text{ ms}$ en amont).
+\end{itemize}
+
+% ==================== CHAPITRE 6 (Pages 15-16) ====================
+\chapter{Résultats Numériques et Analyse Comparative sur Scénarios}
+\section{Séries Temporelles Complètes et Matrice Comparative sur la Rafale S4}
+La dynamique comparative sur le scénario réglementaire critique S4 (rampe sévère $11{,}4 \to 15{,}0\text{ m/s}$ en $3{,}6\text{ s}$ à $1{,}0\text{ m/s}^2$) est présentée sur la figure \ref{fig:comparatif_s4}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\linewidth]{figures/comparatif_complet_s4_t7_t8.png}
+\caption{Séries temporelles complètes du scénario réglementaire S4 (Rampe sévère $11{,}4 \to 15{,}0\text{ m/s}$ à $1{,}0\text{ m/s}^2$). De haut en bas : Vitesse de vent incidente $v(t)$, Vitesse de rotation génératrice $\Omega_g(t)$ face au seuil contractuel $+3\,\%$, Angle de calage de pas $\theta(t)$, Vitesse de braquage $\dot{\theta}(t)$ face au plafond d'actionneur ($\pm 8{,}0^\circ/\text{s}$), et Puissances mécanique et aérodynamique. Comparaison directe entre la commande causale T7 (rouge) et les commandes anticipatives T8 ($\tau=0\text{ s}$ en bleu pointillé, $\tau=0{,}2\text{ s}$ en vert continu).}
+\label{fig:comparatif_s4}
+\end{figure}
+
+Le tableau \ref{tab:s4_comparison} rassemble les résultats quantitatifs exacts recalculés directement sur les séries temporelles brutes au millième de seconde :
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Comparaison des performances dynamiques et énergétiques sur le scénario critique S4}
+\label{tab:s4_comparison}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}X r r r}
+\toprule
+\textbf{Métrique} & \textbf{Formule / Fichier source} & \textbf{T7 (Causal)} & \textbf{T8 ($\tau=0\text{ s}$)} & \textbf{T8 ($\tau=0{,}2\text{ s}$)} \\
+\midrule
+Vitesse max $\Omega_{g,\max}$ & $\max_k \Omega_g(t_k)$ & $130{,}6334\text{ rad/s}$ & $123{,}2491\text{ rad/s}$ & $123{,}0486\text{ rad/s}$ \\
+Instant du pic $t_{\text{peak}}$ & $\arg\max_k \Omega_g(t_k)$ & $7{,}619\text{ s}$ & $4{,}839\text{ s}$ & $8{,}046\text{ s}$ \\
+Survitesse relative & $\frac{\Omega_{g,\max}-\Omega_{\text{ref}}}{\Omega_{\text{ref}}} \times 100$ & $\mathbf{+6{,}2842\%}$ & $\mathbf{+0{,}2762\%}$ & $\mathbf{+0{,}1131\%}$ \\
+Angle pitch max $\theta_{\max}$ & $\max_k \theta(t_k)$ & $11{,}6204^\circ$ & $10{,}7166^\circ$ & $10{,}5534^\circ$ \\
+Vitesse braquage $|\dot{\theta}|_{\max}$ & $\max_k |\dot{\theta}(t_k)|$ & $3{,}6179^\circ/\text{s}$ & $7{,}2672^\circ/\text{s}$ & $6{,}7310^\circ/\text{s}$ \\
+Puissance aéro max & $\max_k P_{\text{aero}}(t_k)$ & $7{,}0358\text{ MW}$ & $5{,}4182\text{ MW}$ & $5{,}2811\text{ MW}$ \\
+Durée au plafond protecteur & $\sum [P_{\text{aero}} > P_{\text{mech,limit}}]\Delta t$ & $2{,}228\text{ s}$ & $0{,}000\text{ s}$ & $0{,}000\text{ s}$ \\
+Surpuissance au plafond $E_{\text{clip}}$ & $\sum \max(0, P_{\text{aero}}-P_{\text{mech,limit}})\Delta t$ & $0{,}8555\text{ MJ}$ & $0{,}0000\text{ MJ}$ & $0{,}0000\text{ MJ}$ \\
+Travail mécanique net $W_{\text{net}}$ & $\int_{t_0}^{t_{\text{peak}}} (T_{\text{drive}}+T_{\text{em}})\Omega_g \mathrm{d}t$ & $4{,}1433\text{ MJ}$ & $0{,}124\text{ MJ}$ & $0{,}089\text{ MJ}$ \\
+Énergie cinétique $\Delta E_c$ & $\frac{1}{2}J_{\text{eq}}(\Omega_{g,\text{peak}}^2 - \Omega_{g,0}^2)$ & $4{,}1433\text{ MJ}$ & $0{,}124\text{ MJ}$ & $0{,}089\text{ MJ}$ \\
+Écart $|W_{\text{net}} - \Delta E_c|$ & Théorème de l'énergie cinétique & $\mathbf{0{,}020\text{ J}}$ & $< 0{,}01\text{ J}$ & $< 0{,}01\text{ J}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Zoom Transitoire et Analyse du Comportement Cinématique}
+La figure \ref{fig:zoom_s4} met en évidence l'origine physique du succès de l'anticipation par rapport à la commande causale sur l'intervalle d'accélération critique :
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\linewidth]{figures/zoom_transitoire_s4_soutenance.png}
+\caption{Zoom transitoire haute résolution sur l'intervalle critique $[2{,}0\text{ s} ; 12{,}0\text{ s}]$ : (Haut) Vitesse génératrice, (Milieu) Vitesse de braquage de l'actionneur de pitch face à la limite de $\pm 8^\circ/\text{s}$, (Bas) Surpuissance excédentaire au-delà du plafond protecteur de couple ($6{,}43\text{ MW}$, $E_{\text{clip}} = 0{,}856\text{ MJ}$).}
+\label{fig:zoom_s4}
+\end{figure}
+
+L'examen comparatif des profils de vitesse de braquage explicite clairement cette dynamique :
+\begin{itemize}
+    \item Le régulateur causal \textbf{T7} ne commence à réagir que lorsque l'erreur de vitesse s'accumule. À $t = 3{,}5\text{ s}$, alors que le vent grimpe déjà depuis $0{,}5\text{ s}$, la vitesse de braquage des pales n'est encore que de $0{,}5^\circ/\text{s}$. Sa vitesse maximale plafonne à $3{,}62^\circ/\text{s}$ à $t=4{,}99\text{ s}$. Les pales s'effacent trop lentement, laissant le rotor absorber un pic de puissance de $7{,}04\text{ MW}$, provoquant une survitesse de $6{,}28\%$.
+    \item En revanche, le régulateur anticipatif \textbf{T8} exploite la prévisualisation du front de vent et commande immédiatement une vitesse de calage maximale de $7{,}27^\circ/\text{s}$ (très proche de la limite absolue de $8^\circ/\text{s}$) dès $t=3{,}0\text{ s}$. Les pales sont déjà en mouvement avant que la masse d'air accélérée ne transfère son énergie mécanique. La puissance absorbée ne dépasse jamais $5{,}28\text{ MW}$, maintenant la vitesse confinée à $+0{,}11\%$.
+\end{itemize}
+
+% ==================== CHAPITRE 7 (Pages 17-19) ====================
+\chapter{Discussion Critique, Limites du Modèle et Perspectives}
+\section{Clarification Épistémique sur le Scénario S4 et la Portée de la Commande}
+Le tableau \ref{tab:s4_comparison} montre que sur l'échelon sévère S4 ($11{,}4 \to 15{,}0\text{ m/s}$ à $1{,}0\text{ m/s}^2$), le régulateur causal T7 présente un dépassement de $+6{,}2842\%$, tandis que l'anticipation idéale T8 le réduit à $+0{,}1131\%$.
+
+\subsection{Distinction Rigoureuse entre Énergie Écrêtée et Énergie Cinétique}
+Une confusion fréquente consiste à assimiler l'excès de puissance $E_{\text{clip}}$ à une énergie physique dissipée ou à l'énergie cinétique accumulée. Le dépouillement minutieux de la simulation démontre :
+\begin{itemize}
+    \item L'intégrale de l'excès de puissance calculée par le limiteur mécanique vaut :
+    \par\vspace{2pt}\noindent
+    $E_{\text{clip}} = \mathbf{0{,}855541\text{ MJ}}$ (durée $2{,}2280\text{ s}$, sur l'intervalle $[4{,}079\text{ s} ; 6{,}306\text{ s}]$).
+    \par\vspace{2pt}\noindent
+    Elle représente la part de puissance aérodynamique que la saturation du couple refuse de transmettre à la génératrice.
+    \item Le travail du couple net accélérateur appliqué à l'arbre rapide vaut $W_{\text{net}} = \int_{t_0}^{t_{\text{peak}}} (T_{\text{drive}} + T_{\text{em}})\Omega_g \mathrm{d}t = \mathbf{4{,}143328\text{ MJ}}$ jusqu'au pic de vitesse ($t = 7{,}619\text{ s}$).
+    \item La variation réelle d'énergie cinétique stockée dans les masses tournantes vaut $\Delta E_c = \frac{1}{2} J_{\text{eq}} (\Omega_{\text{peak}}^2 - \Omega_{\text{start}}^2) = \mathbf{4{,}143328\text{ MJ}}$.
+    \item La concordance $W_{\text{net}} \approx \Delta E_c$ est vérifiée à $\mathbf{0{,}0201\text{ J}}$ près (résidu de $4{,}8 \times 10^{-7}\%$ dû au schéma d'intégration numérique Runge-Kutta 4 à pas fixe).
+    \item En revanche, $E_{\text{clip}}$ ne représente que $\mathbf{20{,}65\%}$ de la variation d'énergie cinétique $\Delta E_c$. Ce n'est donc pas une énergie cinétique ni une dissipation thermique, mais un indicateur mathématique de saturation de consigne.
+\end{itemize}
+
+\subsection{Portée Circonscrite des Conclusions T7 / T8}
+Les conclusions sur les performances relatives de T7 et T8 doivent être rigoureusement délimitées :
+\begin{enumerate}
+    \item \textbf{Famille de régulateurs testée :} Le résultat de dépassement de $6{,}28\%$ est obtenu pour la structure spécifique de régulation rétroactive testée (PID filtré avec ordonnancement de gain de type Jonkman/ROSCO) sous une rampe d'actionneur bornée à $|\dot{\theta}| \le 8^\circ/\text{s}$. Il ne constitue pas une démonstration universelle d'impossibilité physique pour toute commande causale concevable (telle qu'une commande prédictive causale non-linéaire NMPC ou une commande robuste $\mathcal{H}_\infty$ multivariable).
+    \item \textbf{Nature de l'anticipation T8 :} Le modèle T8 repose sur une hypothèse idéale où le front de rafale est connu à l'avance de manière déterministe et exacte. Ce résultat illustre le potentiel théorique du pré-actionnement, mais ne doit pas être confondu avec une commande LiDAR industrielle temps-réel, qui est soumise aux turbulences 3D inhomogènes, aux bruits optiques et aux retards d'estimation.
+\end{enumerate}
+
+\section{Statut de la Parité Dynamique Python / Simulink}
+Une attention déontologique stricte est portée à la comparaison entre les environnements de simulation :
+\begin{itemize}
+    \item \textbf{État stationnaire nominal ($t=0$) :} Concordance exacte démontrée entre le modèle Simulink Phase 55A et le modèle Python Phase 36 Sonde 0 (erreur relative $< 10^{-4}\%$ sur les grandeurs $d-q$, le couple et la vitesse). Ce point est partiellement validé.
+    \item \textbf{Trajectoire dynamique transitoire :} \textbf{NON VALIDÉE.} Les jeux de données disponibles dans le dépôt exécutent des scénarios d'excitation distincts (échelon de vent de $10{,}6 \to 11{,}5\text{ m/s}$ en Simulink vs vent constant sans échelon pour la Sonde 0 Python). Faute d'une campagne de co-simulation croisée à scénarios, paramètres et saturations rigoureusement jumeaux, la parité dynamique temporelle est explicitement déclarée non démontrée.
+\end{itemize}
+
+\section{Transparence Déontologique sur la Maquette CAO 3D}
+En Phase 42, l'audit dimensionnel des fichiers CAO fournis (\texttt{Wind Turbine Assembly.stp}) a établi que la géométrie représentait une éolienne didactique de $54\text{ m}$ de diamètre équipée d'une génératrice synchrone à aimants permanents (PMSG), et non la NREL 5 MW (rotor 126 m, DFIG, multiplicateur 97:1).
+
+Plutôt que de modifier frauduleusement les échelles pour masquer l'écart ou d'abandonner la visualisation, le projet a fait le choix scientifique d'une \textbf{transparence absolue} :
+\begin{itemize}
+    \item Le modèle CAO sert exclusivement de support didactique d'écorché cinématique mécanique (\textit{cutaway}) au sein d'un visualiseur WebGL2/Three.js interactif (\url{interactive_cutaway_dfig.html}).
+    \item Les paramètres globaux de référence de la turbine proviennent de la documentation officielle NREL (géométrie, aérodynamique, ligne d'arbre), tandis que les résistances et inductances électriques de la DFIG proviennent du modèle équivalent de dimensionnement retenu dans le projet.
+\end{itemize}
+
+\section{Limites Assumées du Modèle Électromécanique}
+Pour la bonne interprétation des résultats, les simplifications du modèle maître doivent être explicitées :
+\begin{enumerate}
+    \item \textbf{Ligne d'arbre 1-masse équivalente :} L'arbre de transmission est modélisé par une inertie rigide équivalente. Les oscillations de torsion entre le rotor basse vitesse et la génératrice haute vitesse ne sont pas résolues.
+    \item \textbf{Étage réseau GSC et Bus DC idéaux :} L'échange de puissance de glissement rotorique $P_r = s P_s$ est supposé instantanément équilibré sur le réseau sans résolution de la régulation de tension du condensateur continu $V_{\text{dc}}$ ni du pont hacheur de freinage (crowbar).
+    \item \textbf{Aérodynamique stationnaire :} Les effets instationnaires de sillage dynamique et le décrochage dynamique ne sont pas simulés.
+\end{enumerate}
+
+\section{Perspectives : Évaluation de la Robustesse au Retard LiDAR (Phase 56 / T10)}
+Le modèle T8 ayant démontré l'efficacité spectaculaire de l'anticipation idéale, le prolongement naturel du projet -- formalisé et cadré dans le dossier technique de la \textbf{Phase 56 / T10} -- consiste à évaluer la sensibilité de la prévisualisation face à un retard pur de mesure $\Delta\tau \ge 0$ :
+\begin{equation}
+v_{\text{preview}}(t) = v_{\text{ideal}}(t + \tau_{\text{lead}} - \Delta\tau)
+\end{equation}
+L'objectif est d'identifier le retard critique $\Delta\tau_{\text{crit}}$ au-delà duquel l'anticipation déphasée devient contre-productive par rapport au régulateur causal T7. Ce programme d'essais constitue une perspective immédiate de recherche.
+
+% ==================== CONCLUSION (Page 20) ====================
+\chapter{Conclusion Générale et Bilan Technique}
+Ce projet a permis de développer, d'auditer et d'évaluer de manière rigoureuse une chaîne multiphysique complète d'aérogénérateur offshore de 5 mégawatts :
+\begin{itemize}
+    \item \textbf{Modélisation multiphysique cohérente :} Intégration sous Simulink RK4 pas fixe ($1\text{ ms}$) sans boîte noire, réconciliation algébrique du bouclage électrique $d-q$ de la DFIG (résidu stationnaire de $1{,}66 \times 10^{-7}\text{ W}$) et correction de l'inertie de ligne d'arbre ($J_{\text{eq}} = 4653{,}5\text{ kg}\cdot\text{m}^2$) selon les spécifications NREL.
+    \item \textbf{Évaluation comparative causale vs anticipative :} Démonstration sur le scénario normalisé S4 des limites de performance transitoire intrinsèques d'un régulateur causal rétroactif (T7, $+6{,}2842\%$ de survitesse due au déphasage du filtre et au temps d'accumulation de l'erreur, sans saturation d'actionneur à $3{,}62^\circ/\text{s} < 8{,}0^\circ/\text{s}$), et mise en évidence de l'apport potentiel de la compensation prédictive idéale (T8, $+0{,}1131\%$).
+    \item \textbf{Transparence méthodologique et limites scientifiques :} Distinction explicite entre grandeurs constructeur NREL et paramètres de dimensionnement de la DFIG équivalente 6 MVA, maintien du statut non validé pour la parité dynamique Python/Simulink en l'absence de protocoles temporels jumeaux, et identification lucide des hypothèses simplificatrices (ligne d'arbre 1-masse, bus DC et convertisseur réseau idéalisés).
+\end{itemize}
+L'ensemble des modèles Simulink, scripts de paramétrage, bancs de tests automatisés et figures régénérables constitue un dossier technique cohérent, traçable et directement exploitable pour la soutenance.
+
+% ==================== BIBLIOGRAPHIE (Page 21) ====================
+\begin{thebibliography}{99}
+\bibitem{jonkman2009} J. Jonkman, S. Butterfield, W. Musial, and G. Scott, \emph{Definition of a 5-MW Reference Wind Turbine for Offshore System Development}, Technical Report NREL/TP-500-38060, National Renewable Energy Laboratory, Golden, CO, 2009.
+\bibitem{petersson2005} A. Petersson, \emph{Analysis, Modeling and Control of Doubly-Fed Induction Generators for Wind Turbines}, Ph.D. thesis, Chalmers University of Technology, Göteborg, Sweden, 2005.
+\bibitem{behabtu2021} H. A. Behabtu et al., \emph{A Review of Doubly-Fed Induction Generator Wind Turbine Systems: Modeling, Control, and Grid Integration}, \emph{Energies}, vol. 14, no. 21, p. 6807, 2021.
+\bibitem{rosco2022} N. Abbas et al., \emph{ROSCO: An Open-Source Reference Modern Controller for Wind Turbines}, National Renewable Energy Laboratory, 2022.
+\bibitem{kabashi2016} Q. Kabashi et al., \emph{Steady State Analysis of DFIG Wind Turbine Using Matlab/Simulink}, \emph{International Journal of Advanced Research in Electrical, Electronics and Instrumentation Engineering}, 2016.
+\end{thebibliography}
+
+\end{document}

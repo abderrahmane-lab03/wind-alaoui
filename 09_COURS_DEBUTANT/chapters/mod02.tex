@@ -1,0 +1,57 @@
+\chapter{Comprendre les composants et la chaîne énergétique}
+
+\section{Le problème concret : suivre l'énergie du vent jusqu'à la prise}
+Entre l'air qui arrive sur les pales et l'électricité qui sort vers le réseau, la puissance diminue et change de forme à chaque étape. Pour comprendre un modèle d'éolienne, il faut savoir \textbf{à quel endroit de la machine} on mesure une grandeur.
+
+\analogie{La chaîne de livraison d'eau}{%
+Imaginez une source en montagne qui débite $100\text{ litres/s}$ : un canal n'en capte qu'une partie ($45\text{ litres/s}$), une petite fuite dans un tuyau en perd $2\text{ litres/s}$, et il arrive finalement $43\text{ litres/s}$ au village. Chaque étape a son propre débit : c'est pareil pour la puissance dans l'éolienne.}
+
+\section{Schéma de la chaîne énergétique complète}
+La Figure~\ref{fig:m2_chain} représente les 5 maillons du projet NREL 5 MW + DFIG et les trois niveaux de puissance qu'il faut absolument distinguer.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_chain_conversion.pdf}
+\caption{\textbf{Schéma conceptuel} de la chaîne de conversion énergétique du projet : du vent ($P_{\text{vent}}$) jusqu'à l'export électrique net ($P_{\text{export}} = 5{,}000\text{ MW}$).}
+\label{fig:m2_chain}
+\end{figure}
+
+\section{Les trois puissances et les pertes : mots simples et unités}
+Toutes les puissances s'expriment en \textbf{watts} ($\text{W}$), ou en \textbf{mégawatts} ($1\text{ MW} = 1\,000\,000\text{ W}$) :
+\begin{enumerate}
+    \item \textbf{Puissance du vent ($P_{\text{vent}}$)} : toute l'énergie contenue dans l'air qui arrive face au disque des pales. Au vent nominal ($11{,}4\text{ m/s}$), elle vaut environ $11{,}3\text{ MW}$.
+    \item \textbf{Puissance aérodynamique ($P_{\text{aero}}$)} : la fraction captée par les pales. On ne peut jamais tout capter (nous verrons pourquoi au Module~4).
+    \item \textbf{Puissance mécanique ($P_{\text{méca}}$)} : la puissance transmise par l'arbre jusqu'à la génératrice.
+    \item \textbf{Puissance électrique exportée ($P_{\text{export}}$)} : l'électricité nette livrée au réseau après déduction des pertes électriques.
+\end{enumerate}
+
+\section{Que signifie vraiment « éolienne de 5 MW » dans notre projet ?}
+Dans ce projet, \textbf{5,000 MW} désigne toujours la \textbf{puissance électrique nette injectée au réseau} ($P_{\text{export}}$). Pour livrer $5{,}000\text{ MW}$ au réseau, il faut produire un peu plus de puissance mécanique en amont afin de compenser les pertes par échauffement dans les fils de cuivre de la génératrice (pertes Joule).
+
+\alerte{Deux chiffres à ne pas confondre dans le projet}{%
+\begin{itemize}
+    \item Dans le rapport officiel \textbf{Jonkman (2009)}, la génératrice générique a un rendement de $94{,}4\%$, donc $P_{\text{méca}} = 5{,}000 / 0{,}944 = \mathbf{5{,}297\text{ MW}}$.
+    \item Dans \textbf{notre modèle DFIG (Variante B)}, le multiplicateur est supposé sans perte ($\eta_{\text{gb}} = 1{,}0$) et seules les pertes Joule stator + rotor ($146{,}95\text{ kW}$) sont comptées : la puissance mécanique nominale vaut donc $5{,}000 + 0{,}1469 = \mathbf{5{,}1469\text{ MW}}$ (rendement électrique $\eta_{\text{élec}} = 97{,}145\%$).
+\end{itemize}}
+
+\section{Les deux régimes de fonctionnement (Zone 2 et Zone 3)}
+Selon la vitesse du vent, l'éolienne fonctionne dans deux zones principales (visibles sur les courbes réelles du projet, Figure~\ref{fig:m2_regimes}) :
+\begin{itemize}
+    \item \textbf{Zone 2 ($3{,}0 \le v < 11{,}4\text{ m/s}$)} : pas assez de vent pour atteindre $5\text{ MW}$. On laisse les pales grandes ouvertes ($\theta = 0^\circ$) pour capter le maximum.
+    \item \textbf{Zone 3 ($11{,}4 \le v \le 25{,}0\text{ m/s}$)} : il y a trop de vent. On incline progressivement les pales ($\theta > 0^\circ$) pour limiter la puissance exportée à exactement $5{,}000\text{ MW}$.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{figures/chart0b_operating_regimes.png}
+\caption{Courbe réelle d'exploitation de notre éolienne NREL 5 MW (issue de \texttt{Cp\_NREL5MW\_ROSCO\_extended.csv}) : montée de la puissance en Zone 2, puis plateau constant à $5{,}00\text{ MW}$ en Zone 3 grâce à l'inclinaison des pales $\theta(v)$.}
+\label{fig:m2_regimes}
+\end{figure}
+
+\section{Autoévaluation et exercice corrigé}
+\textbf{Questions :} (1) À quoi correspondent les $146{,}95\text{ kW}$ de différence entre $5{,}1469\text{ MW}$ mécaniques et $5{,}0000\text{ MW}$ électriques ? (2) À partir de quelle vitesse de vent passe-t-on en Zone 3 ?
+
+\exemple{Exercice 2.1 --- Calcul de rendement}{%
+Si la puissance mécanique sur l'arbre vaut $5\,146\,946\text{ W}$ et la puissance électrique nette exportée vaut $5\,000\,000\text{ W}$, quel est le rendement électrique $\eta_{\text{élec}} = \frac{P_{\text{export}}}{P_{\text{méca}}}$ ?
+\par\smallskip
+\textbf{Correction :} $\eta_{\text{élec}} = \frac{5\,000\,000}{5\,146\,946} = 0{,}97145 = \mathbf{97{,}145\%}$.}

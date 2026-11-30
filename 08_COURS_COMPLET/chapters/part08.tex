@@ -1,0 +1,32 @@
+\chapter{Vérification, validité et limites scientifiques}
+
+\section{Vérification numérique vs validation du modèle vs validation expérimentale}
+En ingénierie numérique, il est impératif de ne jamais confondre trois niveaux de preuve distincts :
+\begin{enumerate}
+    \item \textbf{Vérification numérique (\textit{Code \& Solver Verification}) — ACQUISE} : vérifie que le code résout correctement les équations mathématiques posées. Dans ce projet, le résidu de fermeture statique DFIG vaut $1{,}66\times 10^{-7}\text{ W}$, la conservation mécanique $W_{\text{net}} \approx \Delta E_c$ tient à $0{,}020\text{ J}$ sur $4{,}14\text{ MJ}$, et la convergence temporelle \texttt{ode4} ($1{,}0 \to 0{,}2\text{ ms}$) est acquise à $< 3{,}3\times 10^{-6}\text{ rad/s}$.
+    \item \textbf{Validation du modèle (\textit{Model Validation}) — PARTIELLE} : vérifie que les équations choisies représentent fidèlement la physique réelle. Ici, la turbine suit les spécifications géométriques/inertielles NREL 5 MW ($J_{\text{eq}} = 4\,653{,}49\text{ kg}\cdot\text{m}^2$), mais plusieurs hypothèses simplificatrices (arbre rigide 1-masse, bus DC et GSC absents, aérodynamique quasi-statique, vent déterministe en T8) limitent la représentativité haute fréquence.
+    \item \textbf{Validation expérimentale (\textit{Experimental / Reference Validation}) — ABSENTE} : aucune confrontation avec des mesures sur turbine réelle, banc d'essai ou code aéro-élastique multi-DDL complet (OpenFAST) n'a été exécutée.
+\end{enumerate}
+
+\section{Audit critique : provenance des paramètres, exports manquants et parité}
+
+\subsection{Provenance et incertitude des paramètres électriques}
+Comme établi en Partie~I et V, les valeurs $R_s = 0{,}9522\text{ m}\Omega$, $R_r = 1{,}4283\text{ m}\Omega$, $L_{ls} = 0{,}02105\text{ mH}$, $L_{lr} = 0{,}01684\text{ mH}$ et $L_m = 0{,}63145\text{ mH}$ proviennent du modèle équivalent 6 MVA / 690 V de la Phase 25, et non d'une fiche constructeur NREL. De plus, les gains PI de la DFIG ($K_p = 5\,027{,}22$, $K_i = 14\,274{,}82$) avaient été calculés pour $J_{\text{eq}} = 546{,}44\text{ kg}\cdot\text{m}^2$ et n'ont pas été ré-optimisés après le passage à $4\,653{,}49\text{ kg}\cdot\text{m}^2$ (pulsation propre divisée par $\sqrt{8{,}52} \approx 2{,}92$).
+
+\subsection{Signaux électriques DFIG absents des exports T7 et T8}
+L'audit XML des 16 modèles \texttt{.slx} du dépôt montre que les modèles T7 et T8 possèdent bien les 26 blocs \texttt{ToWorkspace}, mais que les campagnes exécutées n'ont archivé ni fichier \texttt{.mat}, ni les courants $(i_{ds}, i_{qs}, i_{dr}, i_{qr})$, tensions rotoriques $(v_{dr}, v_{qr})$, flux $\psi_{dq}$, glissement $s$ ou puissances $(P_s, P_r, Q_s)$. Sans relancer de simulation MATLAB, ces grandeurs restent inaccessibles sur disque pour T7 et T8 (seule la Phase 5.5b en Zone 2 possède un export CSV complet à 28 colonnes).
+
+\subsection{État réel de la comparaison dynamique Python / Simulink : NON VALIDÉE}
+Les scripts Python livrés dans \texttt{04\_SCRIPTS\_PYTHON/} sont des outils de référence statique (\texttt{bem\_aerodynamics.py}, \texttt{dfig\_dq\_python\_reference.py}) et de vérification post-traitement (\texttt{test\_phase55*.py}). Aucune simulation temporelle dynamique Python n'a été alignée courbe à courbe (RMSE sur $\Omega_g(t), \theta(t), T_{\text{em}}(t)$) sur les scénarios S1–S5 avec la même table \texttt{ROSCO\_extended}. La parité dynamique Python/Simulink demeure donc explicitement \textbf{NON VALIDÉE}.
+
+\subsection{Transparence sur la maquette CAO externe (Phase 40 et 42)}
+Les fichiers CAO \texttt{.STEP}/\texttt{.SLD} du dépôt (\texttt{cad\_3d/}) modélisent une éolienne didactique de $54\text{ m}$ à génératrice PMSG sans multiplicateur $97{:}1$ et sans propriétés de masse ni tenseurs d'inertie. Ils sont strictement exclus de toute simulation et de tout calcul d'inertie.
+
+\section{Reproductibilité et faiblesses prioritaires à corriger (Phase 56)}
+La reproductibilité des résultats archivés est assurée pour les campagnes Simulink grâce aux scripts de construction \texttt{.m} et aux JSON/CSV conservés, sous réserve de disposer de MATLAB/Simulink. Les quatre améliorations prioritaires pour la suite du travail sont :
+\begin{enumerate}
+    \item \textbf{Archivage intégral T7/T8} : sauvegarder les 26 variables \texttt{ToWorkspace} (`.mat` et CSV complets) afin de vérifier les limites de courant rotorique et de tension $v_{dr}, v_{qr}$ lors des rafales.
+    \item \textbf{Modèle LiDAR réaliste (Phase 56 / T10)} : tester $v_{\text{preview}}(t) = v_{\text{ideal}}(t + \tau_{\text{lead}} - \Delta\tau)$ avec turbulence 3D et bruit pour déterminer le retard critique $\Delta\tau_{\text{crit}}$.
+    \item \textbf{Parité dynamique croisée} : construire un jumeau dynamique Python/OpenFAST utilisant exactement \texttt{ROSCO\_extended} et $J_{\text{eq}} = 4\,653{,}49\text{ kg}\cdot\text{m}^2$.
+    \item \textbf{Extension électromécanique} : passer à un arbre flexible 2-masses (mode torsionnel $\sim 1{,}7\text{ Hz}$), modéliser le bus DC ($V_{\text{dc}}$), les boucles de courant GSC et la tenue aux creux de tension réseau (LVRT).
+\end{enumerate}

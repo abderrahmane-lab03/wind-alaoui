@@ -1,0 +1,24 @@
+\chapter*{Glossaire des termes et acronymes}
+\addcontentsline{toc}{chapter}{Glossaire des termes et acronymes}
+
+\begin{description}
+    \item[Arbre lent (LSS — \textit{Low-Speed Shaft})] Axe mécanique reliant le moyeu des pales au multiplicateur ($12{,}1\text{ tr/min}$ au nominal).
+    \item[Arbre rapide (HSS — \textit{High-Speed Shaft})] Axe mécanique entre la sortie du multiplicateur et la génératrice ($1\,173{,}7\text{ tr/min}$ au nominal).
+    \item[Betz (Limite de)] Plafond physique universel montrant qu'une éolienne ne peut capter au maximum que $16/27 \approx 59{,}26\%$ de la puissance du vent.
+    \item[Calage (\textit{Pitch}, $\beta$ ou $\theta$)] Angle d'inclinaison des pales autour de leur axe longitudinal pour réguler la puissance captée ($0^\circ$ = captation maximale, $90^\circ$ = drapeau).
+    \item[Coefficient de puissance ($C_p$)] Fraction de la puissance du vent réellement captée par le rotor.
+    \item[Couple ($T$, en N$\cdot$m)] Effort de rotation égal au produit d'une force par un bras de levier.
+    \item[DFIG (\textit{Doubly-Fed Induction Generator})] Génératrice asynchrone à double alimentation : stator sur le réseau $60\text{ Hz}$, rotor alimenté par convertisseur à fréquence variable $s f_s$.
+    \item[$E_{\text{clip}}$ (Énergie de clipping)] Indicateur mathématique égal à l'intégrale de l'excès $(P_{\text{aero}} - P_{\text{mech}})$ écrêté par le bloc \texttt{TorqueLimiter} ($0{,}8555\text{ MJ}$ en \texttt{T7} S4). Ce n'est ni de la chaleur ni l'énergie cinétique du rotor.
+    \item[Feedforward (Anticipation)] Commande prédictive (utilisée en \texttt{T8}) qui agit en connaissant la perturbation (le vent futur) avant que la vitesse ne dévie.
+    \item[Glissement ($s$)] Écart relatif entre la vitesse du champ tournant statorique ($\Omega_s$) et la vitesse mécanique de l'arbre ($\Omega_g$) : $s = (\Omega_s - \Omega_g)/\Omega_s$.
+    \item[GSC / RSC] Convertisseurs côté réseau (\textit{Grid-Side Converter}) et côté rotor (\textit{Rotor-Side Converter}), reliés par un bus à tension continue (DC).
+    \item[Inertie équivalente ($J_{\text{eq}}$)] Résistance totale des masses tournantes à l'accélération, ramenée sur l'arbre rapide ($4\,653{,}494\text{ kg}\cdot\text{m}^2$ après correction en Phase 5.5b2-R).
+    \item[Multiplicateur (\textit{Gearbox})] Boîte d'engrenages augmentant la vitesse de rotation d'un facteur $N = 97$ entre les pales et la génératrice.
+    \item[NREL 5 MW] Éolienne offshore de référence numérique définie par le laboratoire américain NREL (rapport \texttt{NREL/TP-500-38060}, 2009).
+    \item[\texttt{ode4}] Méthode d'intégration numérique (Runge-Kutta d'ordre 4) avançant la simulation par pas fixes de $\Delta t = 1\text{ ms}$.
+    \item[PI / PID] Régulateur Proportionnel-Intégral (-Dérivé) qui corrige automatiquement une erreur entre consigne et mesure.
+    \item[Repère $d$-$q$ / SVO] Repère mathématique tournant à la fréquence du réseau où les grandeurs sinusoïdales deviennent constantes (orienté sur la tension statorique en \texttt{SVO}).
+    \item[TSR ($\lambda$ — \textit{Tip-Speed Ratio})] Rapport entre la vitesse linéaire en bout de pale et la vitesse du vent : $\lambda = \omega_r R / v$.
+    \item[Zone 2 / Zone 3] Régime sous-nominal ($3\text{ à }11{,}4\text{ m/s}$, pales à $0^\circ$, pilotage par couple) et régime de pleine charge ($11{,}4\text{ à }25\text{ m/s}$, régulation à $5\text{ MW}$ par pitch).
+\end{description}

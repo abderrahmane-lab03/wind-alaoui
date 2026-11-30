@@ -1,0 +1,67 @@
+\chapter{Fonctionnement du rotor, aérodynamique et coefficient de puissance}
+
+\section{Le problème concret : combien de puissance le vent contient-il, et combien peut-on capter ?}
+Pour dimensionner une éolienne et savoir si elle peut atteindre $5\text{ MW}$, il faut d'abord calculer l'énergie que transporte le vent qui traverse les pales, puis comprendre pourquoi aucune éolienne au monde ne peut récupérer $100\%$ de cette énergie.
+
+\analogie{Le filet à papillons et la porte entrouverte}{%
+Si vous mettez un mur plein face au vent, l'air ne peut plus passer : il contourne le mur et ne fait rien tourner. À l'inverse, s'il n'y a pas de pales, l'air passe sans être freiné et ne donne aucune énergie. L'éolienne idéale freine un peu le vent pour lui prendre de l'énergie, tout en le laissant s'évacuer derrière.}
+
+\section{L'équation de la puissance disponible dans le vent}
+Imaginez une colonne d'air cylindrique de section $A = \pi R^2$ (la surface balayée par les pales de rayon $R$) qui avance à la vitesse $v$ (en $\text{m/s}$). Chaque seconde, un volume d'air $A \cdot v$ traverse le rotor. Comme la masse volumique de l'air est $\rho = 1{,}225\text{ kg/m}^3$, la masse d'air traversant le disque chaque seconde vaut $\dot{m} = \rho A v$. En appliquant la formule de l'énergie cinétique $\frac{1}{2} m v^2$, on obtient la \textbf{puissance disponible dans le vent} :
+\begin{equation}
+    P_{\text{vent}} = \frac{1}{2} \rho A v^3 \quad [\text{W}]
+\end{equation}
+\textbf{Pourquoi $v^3$ (au cube) ?} Parce que si le vent va $2$ fois plus vite, il y a $2$ fois plus d'air qui arrive par seconde ($\dot{m} \propto v$) \textbf{et} chaque kilogramme d'air porte $2^2 = 4$ fois plus d'énergie cinétique ($\propto v^2$). Total : $2 \times 4 = 8 = 2^3$ fois plus de puissance !
+
+\section{Le coefficient de puissance $C_p$ et la limite de Betz ($59{,}3\%$)}
+Comme on ne peut pas arrêter totalement l'air derrière l'éolienne, seule une fraction $C_p$ (\textit{coefficient de puissance}, sans unité, compris entre $0$ et $0{,}593$) est captée par le rotor :
+\begin{equation}
+    P_a = \frac{1}{2} \rho A v^3 C_p(\lambda, \beta) \quad [\text{W}]
+\end{equation}
+\begin{itemize}
+    \item $P_a$ : puissance aérodynamique extraite par les pales ($\text{W}$).
+    \item $\rho = 1{,}225\text{ kg/m}^3$ : masse volumique de l'air.
+    \item $A = \pi R^2 = \pi \times 63^2 = 12\,468{,}98\text{ m}^2$ : surface balayée.
+    \item $v$ : vitesse du vent ($\text{m/s}$).
+    \item $C_p(\lambda, \beta)$ : efficacité aérodynamique des pales. Le physicien Albert Betz a démontré que l'optimum théorique absolu vaut $C_{p,\text{Betz}} = \frac{16}{27} \approx \mathbf{0{,}5926}$ ($59{,}26\%$).
+\end{itemize}
+
+\section{De quoi dépend $C_p$ ? Les deux réglages $\lambda$ et $\beta$ ($\theta$)}
+\begin{enumerate}
+    \item \textbf{Le rapport de vitesse en bout de pale ($\lambda$, ou \textit{Tip-Speed Ratio}, TSR)} : c'est le rapport entre la vitesse de la pointe de la pale ($\omega_r R$) et la vitesse du vent $v$ :
+    \begin{equation}
+        \lambda = \frac{\omega_r R}{v} \quad [\text{sans unité}]
+    \end{equation}
+    Si le rotor tourne trop lentement ($\lambda$ petit), le vent passe entre les pales ; s'il tourne trop vite ($\lambda$ grand), les pales brassent leur propre sillage. Il existe donc un $\lambda$ optimal autour de $7{,}5\text{ à }7{,}7$.
+    \item \textbf{L'angle de calage des pales ($\beta$ dans les tables, noté $\theta$ dans les contrôleurs, en degrés $^\circ$)} : c'est l'angle dont on fait pivoter chaque pale autour de son axe. À $\theta = 0^\circ$, la pale prend le maximum de vent. Quand on augmente $\theta$ (jusqu'à $+10^\circ\text{ à }+30^\circ$), la pale se met de profil face au vent et $C_p$ chute : c'est ainsi qu'on protège l'éolienne par vent fort !
+\end{enumerate}
+
+\section{Lien avec les fichiers réels du projet : les deux tables $C_p$}
+Dans ton projet, la fonction $C_p(\lambda, \theta)$ n'est pas calculée par une formule approchée mais lue dans deux fichiers CSV réels (Figure~\ref{fig:m4_cp}) :
+\begin{itemize}
+    \item \texttt{Cp\_NREL5MW\_WT\_Perf\_corrected.csv} : utilisée en Zone 2 ($\theta \in [-5^\circ; +5^\circ]$, $C_{p,\max} = 0{,}4868$ à $\lambda = 7{,}69$).
+    \item \texttt{Cp\_NREL5MW\_ROSCO\_extended.csv} : utilisée pour les campagnes \texttt{T1–T8} en Zone 3 ($\theta \in [-5^\circ; +30^\circ]$, $C_{p,\max} = 0{,}4659$ à $\lambda = 7{,}50$).
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/chart1_cp_tables.png}
+\caption{Courbes $C_p(\lambda, \theta)$ réelles extraites des deux tables CSV du projet : \texttt{WT\_Perf\_corrected} (gauche) et \texttt{ROSCO\_extended} (droite).}
+\label{fig:m4_cp}
+\end{figure}
+
+\exemple{Exemple numérique 4.1 --- Puissance du vent et couple aérodynamique à $11{,}5\text{ m/s}$}{%
+Avec $\rho = 1{,}225\text{ kg/m}^3$, $A = 12\,468{,}98\text{ m}^2$, $v = 11{,}5\text{ m/s}$ et $\omega_r = 1{,}2671\text{ rad/s}$ :
+\begin{enumerate}
+    \item Puissance brute du vent : $P_{\text{vent}} = \frac{1}{2} \times 1{,}225 \times 12\,468{,}98 \times 11{,}5^3 = \mathbf{11{,}61\text{ MW}}$.
+    \item TSR : $\lambda = \frac{1{,}2671 \times 63{,}0}{11{,}5} = \mathbf{6{,}94}$.
+    \item Couple aérodynamique si $P_a = 5{,}147\text{ MW}$ : $T_{\text{aero,LSS}} = \frac{P_a}{\omega_r} = \frac{5\,146\,946}{1{,}2671} \approx \mathbf{4{,}06\text{ MN}\cdot\text{m}}$.
+\end{enumerate}}
+
+\section{Autoévaluation et exercice corrigé}
+\textbf{Questions :} (1) Si la vitesse du vent double, par combien la puissance disponible dans le vent est-elle multipliée ? (2) Pourquoi a-t-il fallu passer à \texttt{ROSCO\_extended.csv} pour simuler la Zone 3 jusqu'à $15\text{ m/s}$ ?
+
+\exemple{Exercice 4.2 --- Effet cubique d'une rafale (scénario S4)}{%
+Lors du scénario S4, le vent passe de $11{,}4\text{ m/s}$ à $15{,}0\text{ m/s}$. Calculez le facteur d'augmentation de la puissance brute du vent $(15{,}0 / 11{,}4)^3$.
+\par\smallskip
+\textbf{Correction :} $(15{,}0 / 11{,}4)^3 = (1{,}3158)^3 = \mathbf{2{,}278}$, soit une augmentation de $\mathbf{+127{,}8\%}$ !}

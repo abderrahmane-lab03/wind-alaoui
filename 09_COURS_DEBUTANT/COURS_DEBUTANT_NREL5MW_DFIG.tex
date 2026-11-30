@@ -1,0 +1,145 @@
+\documentclass[11pt,a4paper]{report}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{geometry}
+\geometry{top=2.3cm, bottom=2.3cm, left=2.2cm, right=2.2cm, headheight=15pt}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\usepackage{tabularx}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{array}
+\usepackage{url}
+\usepackage{hyperref}
+
+\definecolor{Navy}{HTML}{0F2744}
+\definecolor{Slate}{HTML}{334E68}
+\definecolor{Copper}{HTML}{C2410C}
+\definecolor{SoftBg}{HTML}{F4F7FA}
+\definecolor{CopperBg}{HTML}{FFF7ED}
+\definecolor{RuleCol}{HTML}{CBD5E1}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=Navy,
+    citecolor=Copper,
+    urlcolor=Navy,
+    pdftitle={Cours Progressif NREL 5 MW + DFIG : De Zéro au Niveau Ingénieur},
+    pdfauthor={Projet Wind Alaoui}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\chaptermark}[1]{\markboth{Mod.\ \thechapter\ ---\ #1}{}}
+\fancyhead[L]{\footnotesize\textcolor{Slate}{\textit{NREL 5 MW + DFIG}}}
+\fancyhead[R]{\footnotesize\textcolor{Navy}{\textbf{\leftmark}}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\let\oriunderscore\_
+\renewcommand{\_}{\oriunderscore\allowbreak}
+
+% Encadrés pédagogiques uniformes
+\newcommand{\encadre}[2]{%
+  \par\medskip\noindent
+  \fcolorbox{Navy}{SoftBg}{%
+    \begin{minipage}{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}
+      \textbf{\textcolor{Navy}{#1}}\par\smallskip
+      #2
+    \end{minipage}%
+  }\par\medskip
+}
+
+\newcommand{\analogie}[2]{%
+  \par\medskip\noindent
+  \fcolorbox{Copper}{CopperBg}{%
+    \begin{minipage}{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}
+      \textbf{\textcolor{Copper}{Analogie du quotidien --- #1}}\par\smallskip
+      #2\par\smallskip
+      {\footnotesize\textit{\textcolor{Slate}{(Note : cette analogie aide à visualiser l'idée ; la description physique exacte et les équations suivent juste après.)}}}
+    \end{minipage}%
+  }\par\medskip
+}
+
+\newcommand{\exemple}[2]{%
+  \par\medskip\noindent
+  \fcolorbox{RuleCol}{white}{%
+    \begin{minipage}{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}
+      \textbf{\textcolor{Slate}{Exemple numérique pas à pas --- #1}}\par\smallskip
+      #2
+    \end{minipage}%
+  }\par\medskip
+}
+
+\newcommand{\alerte}[2]{%
+  \par\medskip\noindent
+  \fcolorbox{Copper}{white}{%
+    \begin{minipage}{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}
+      \textbf{\textcolor{Copper}{Point de rigueur du projet --- #1}}\par\smallskip
+      #2
+    \end{minipage}%
+  }\par\medskip
+}
+
+\setcounter{tocdepth}{2}
+
+\begin{document}
+\sloppy
+
+% ==================== PAGE DE GARDE ====================
+\begin{titlepage}
+\centering
+\vspace*{0.6cm}
+{\scshape\large Parcours Pédagogique Progressif --- Niveau Débutant à Ingénieur \par}
+\vspace{0.5cm}
+\textcolor{Navy}{\rule{\linewidth}{1.6pt}}\\[0.5cm]
+{\Huge\bfseries\textcolor{Navy}{Comprendre l'Éolienne NREL 5 MW et la Génératrice DFIG en Partant de Zéro}\par}
+\vspace{0.35cm}
+{\Large\itshape\textcolor{Slate}{De la physique du lycée jusqu'aux modèles MATLAB/Simulink, scripts Python et résultats T7 / T8 du projet Wind Alaoui}\par}
+\vspace{0.3cm}
+\textcolor{Copper}{\rule{\linewidth}{1.2pt}}
+
+\vspace{0.9cm}
+\encadre{À qui s'adresse ce cours et quels sont les prérequis ?}{%
+Ce manuel a été conçu pour des étudiants qui n'ont \textbf{aucune connaissance préalable} en énergie éolienne, en machines électriques ou en automatique.
+\par\smallskip
+\textbf{Prérequis nécessaires (niveau lycée scientifique) :}
+\begin{itemize}
+    \item Savoir lire une fraction, une puissance ($v^3$), un pourcentage et une dérivée simple (vitesse de variation $\frac{\mathrm{d}x}{\mathrm{d}t}$).
+    \item Connaître la notion simple d'énergie cinétique ($\frac{1}{2}mv^2$) et la distinction entre courant continu (pile) et courant alternatif (prise secteur).
+\end{itemize}
+\textbf{Méthode suivie dans chaque module :} problème concret $\to$ analogie du quotidien $\to$ schéma simple $\to$ vocabulaire défini sans jargon $\to$ unités SI $\to$ équation décomposée terme par terme $\to$ exemple numérique $\to$ lien avec les vrais fichiers du projet $\to$ questions et exercice corrigé.}
+
+\vfill
+\begin{tabularx}{0.95\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Projet support} & Éolienne offshore NREL 5 MW ($D = 126\text{ m}$, $N=97{:}1$) + DFIG 6 MVA / 690 V / 60 Hz \\
+\textbf{Progression} & 11 Modules progressifs + Glossaire complet + Exercices corrigés \\
+\textbf{Traçabilité} & Chaque exemple numérique et résultat provient directement des fichiers audités du dépôt \texttt{LIVRAISON\_FINALE\_NREL5MW\_DFIG/} \\
+\bottomrule
+\end{tabularx}
+\vspace{0.8cm}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+\input{chapters/mod01.tex}
+\input{chapters/mod02.tex}
+\input{chapters/mod03.tex}
+\input{chapters/mod04.tex}
+\input{chapters/mod05.tex}
+\input{chapters/mod06.tex}
+\input{chapters/mod07.tex}
+\input{chapters/mod08.tex}
+\input{chapters/mod09.tex}
+\input{chapters/mod10.tex}
+\input{chapters/mod11.tex}
+\input{chapters/glossaire.tex}
+
+\end{document}

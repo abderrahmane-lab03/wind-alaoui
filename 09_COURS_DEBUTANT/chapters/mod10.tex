@@ -1,0 +1,44 @@
+\chapter[Simulations T7/T8 et limites]{Comprendre les simulations, les résultats T7/T8 et leurs limites}
+
+\section{Le scénario de test principal : la rafale S4}
+Pour comparer les contrôleurs, le projet utilise une rafale normalisée appelée \textbf{S4} : le vent est stable à $11{,}4\text{ m/s}$, puis grimpe en rampe régulière jusqu'à $15{,}0\text{ m/s}$ entre $t = 3{,}0\text{ s}$ et $t = 6{,}6\text{ s}$ (soit $+1\text{ m/s}$ chaque seconde). C'est un test sévère car la puissance du vent est multipliée par $2{,}28$ en moins de $4$ secondes.
+
+\section{Comparaison vérifiée entre \texttt{T7} (causal) et \texttt{T8} (anticipatif)}
+\begin{table}[H]
+\centering
+\caption{Résultats officiels vérifiés dans \texttt{phase55b2\_t7\_timeseries\_s4.csv} et \texttt{phase55b2\_t8\_timeseries\_tau02.csv}.}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\textbf{Indicateur mesuré sur S4} & \textbf{T7 (PID causal)} & \textbf{T8 (Feedforward idéal, $\tau = 0{,}2\text{ s}$)} \\
+\midrule
+Survitesse maximale & $\mathbf{+6{,}2842\%}$ ($130{,}63\text{ rad/s}$) & $\mathbf{+0{,}1131\%}$ ($123{,}05\text{ rad/s}$) \\
+Vitesse maximale du pitch $|\dot{\theta}|_{\max}$ & $\mathbf{3{,}6179^\circ/\text{s}}$ ($< 8^\circ/\text{s}$) & $\mathbf{6{,}7310^\circ/\text{s}}$ ($< 8^\circ/\text{s}$) \\
+Énergie de clipping $E_{\text{clip}}$ & $\mathbf{0{,}8555\text{ MJ}}$ (sur $2{,}228\text{ s}$) & $\mathbf{0\text{ MJ}}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/chart8_t7_vs_t8_common.png}
+\caption{Comparaison directe \texttt{T7} vs \texttt{T8} sur les signaux communs exportés en CSV : avec $\tau = 0{,}2\text{ s}$ d'avance, la courbe de vitesse $\Omega_g$ (en haut) reste quasi plate.}
+\label{fig:m10_comp}
+\end{figure}
+
+\section{Trois pièges classiques à éviter absolument}
+\begin{enumerate}
+    \item \textbf{Que signifie vraiment $E_{\text{clip}} = 0{,}8555\text{ MJ}$ ?} Ce n'est \textbf{pas} de la chaleur perdue et ce n'est \textbf{pas} l'énergie cinétique du rotor (qui vaut $\Delta E_c = 4{,}1433\text{ MJ}$). C'est uniquement un compteur mathématique mesurant de combien la puissance aérodynamique ($7{,}04\text{ MW}$) a dépassé le plafond du bloc \texttt{TorqueLimiter} ($6{,}43\text{ MW}$). En \texttt{T8}, $P_{\text{aero}}$ ne dépasse jamais $5{,}28\text{ MW}$, donc $E_{\text{clip}} = 0\text{ MJ}$.
+    \item \textbf{Pourquoi $\tau = 0{,}2\text{ s}$ fonctionne-t-il si bien en \texttt{T8} ?} Parce que cette petite avance de $0{,}2\text{ s}$ compense juste le temps de réaction du moteur des pales ($\tau_p = 0{,}10\text{ s}$). Si on anticipe trop tôt ($\tau = 1{,}2\text{ s}$), les pales s'ouvrent dès $t = 1{,}8\text{ s}$ avant la rafale et la turbine ralentit inutilement.
+    \item \textbf{Pourquoi \texttt{T8} n'est-il pas réaliste tel quel ?} Parce que dans \texttt{run\_phase55b2\_t8\_feasibility.m}, le modèle lit directement la formule exacte du vent futur $v(t+\tau)$ sans aucun bruit ni erreur de mesure. Un vrai capteur laser (LiDAR) sur éolienne subit la turbulence 3D et des retards de mesure.
+\end{enumerate}
+
+\section{Les limites honnêtes du projet}
+Pour rester scientifiquement rigoureux : (a) aucune donnée expérimentale réelle ni comparaison OpenFAST n'a été effectuée ; (b) les variables électriques internes ($i_{dq}, P_s, P_r, Q_s$) n'ont pas été sauvegardées dans les CSV de \texttt{T7} et \texttt{T8} ; (c) le bus DC et le GSC sont idéalisés et l'arbre est rigide à 1 masse ; (d) la parité dynamique Python/Simulink reste \textbf{NON VALIDÉE}.
+
+\section{Autoévaluation et exercice corrigé}
+\textbf{Questions :} (1) $E_{\text{clip}}$ est-il égal à l'énergie cinétique accumulée dans le rotor ? (2) Pourquoi faut-il présenter \texttt{T8} comme une preuve de concept idéale et non comme un résultat LiDAR industriel ?
+
+\exemple{Exercice 10.1 --- Gain relatif de \texttt{T8} par rapport à \texttt{T7}}{%
+Calculez le pourcentage de réduction du pic de survitesse entre \texttt{T7} ($+6{,}2842\%$) et \texttt{T8} à $\tau = 0{,}2\text{ s}$ ($+0{,}1131\%$).
+\par\smallskip
+\textbf{Correction :} $\frac{0{,}1131 - 6{,}2842}{6{,}2842} = \mathbf{-98{,}20\%}$ (le pic de survitesse est divisé par $55{,}6$).}

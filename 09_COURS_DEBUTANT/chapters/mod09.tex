@@ -1,0 +1,44 @@
+\chapter[Équations, code Python et blocs Simulink]{Comprendre les équations, le code Python et les blocs Simulink du projet}
+
+\section{Le problème concret : comment la théorie devient-elle un programme ?}
+Les équations des Modules 4 à 8 ne restent pas sur papier : elles sont programmées dans MATLAB/Simulink pour simuler le temps qui passe (milliseconde par milliseconde), et vérifiées par des scripts Python.
+
+\analogie{La recette de cuisine et le chronomètre}{%
+Un simulateur numérique comme \texttt{ode4} (Runge-Kutta d'ordre 4 à pas fixe $\Delta t = 1\text{ ms}$) fonctionne comme un film à $1\,000$ images par seconde : à chaque milliseconde, il lit le vent, calcule les forces sur les pales et les flux dans la DFIG, puis avance la vitesse et les angles d'un tout petit pas.}
+
+\section{Architecture réelle du modèle Simulink (\texttt{.slx})}
+La Figure~\ref{fig:m9_arch} montre les \textbf{6 sous-systèmes} construits automatiquement par le script \texttt{build\_nrel5mw\_dfig\_pitch\_corrected.m} (sans aucune boîte noire Simscape). Il contient exactement \textbf{9 intégrateurs continus} (1 pour la vitesse $\Omega_g$, 4 pour les flux DFIG, 1 pour le PI DFIG et 3 pour le contrôleur pitch).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_real_architecture.pdf}
+\caption{Architecture réelle du modèle Simulink \texttt{T7}/\texttt{T8} (\texttt{ode4}, $\Delta t = 1\text{ ms}$) : 6 sous-systèmes et 9 intégrateurs continus.}
+\label{fig:m9_arch}
+\end{figure}
+
+\section{Comprendre les blocs de code MATLAB essentiels (ligne par ligne)}
+\paragraph{1. Le limiteur de couple (\texttt{TorqueLimiter}) :}
+\begin{verbatim}
+T_aero_hss = T_aero_lss / 97.0;       % Ramène le couple sur l'arbre rapide
+T_cap = P_limit / max(abs(omega_g),0.1); % Plafond de couple (6,43 MW en T7)
+T_drive_hss = min(T_aero_hss, T_cap); % Écrête si la rafale dépasse P_limit
+P_mech = T_drive_hss * omega_g;       % Puissance mécanique réellement transmise
+\end{verbatim}
+\paragraph{2. Le lissage Hermite entre Zone 2 et Zone 3 (\texttt{DFIGControlLogic}) :}
+Quand le pitch commence à s'ouvrir entre $\theta_1 = 0{,}2^\circ$ et $\theta_2 = 1{,}2^\circ$, un polynôme $w(\theta) = 3\bar{\theta}^2 - 2\bar{\theta}^3$ bascule en douceur la consigne de couple vers $T_{\text{base}} = -41\,875{,}87\text{ N}\cdot\text{m}$ pour éviter un à-coup brutal.
+
+\section{À quoi servent vraiment les scripts Python (\texttt{04\_SCRIPTS\_PYTHON/}) ?}
+Un point important d'honnêteté technique : les scripts Python ne remplacent \textbf{pas} la simulation dynamique Simulink de \texttt{T7}/\texttt{T8}. Ils jouent trois rôles précis :
+\begin{itemize}
+    \item \texttt{bem\_aerodynamics.py} : calcule le rendement aérodynamique stationnaire pale par pale (sans dynamique ni contrôleur).
+    \item \texttt{dfig\_dq\_python\_reference.py} : vérifie un point d'équilibre électrique DFIG statique.
+    \item \texttt{test\_phase55b2\_t7\_evaluation.py} : relit les fichiers JSON/CSV exportés par MATLAB et vérifie automatiquement les seuils de dépassement de vitesse.
+\end{itemize}
+
+\section{Autoévaluation et exercice corrigé}
+\textbf{Questions :} (1) Quel solveur et quel pas de temps sont utilisés dans Simulink ? (2) Les scripts Python exécutent-ils la même simulation temporelle que \texttt{T7} ?
+
+\exemple{Exercice 9.1 --- Transition douce Hermite $C^1$}{%
+Calculez le poids de basculement $w(\theta) = 3\bar{\theta}^2 - 2\bar{\theta}^3$ avec $\bar{\theta} = \frac{\theta - 0{,}2}{1{,}2 - 0{,}2}$ lorsque $\theta = 0{,}70^\circ$.
+\par\smallskip
+\textbf{Correction :} $\bar{\theta} = \frac{0{,}70 - 0{,}20}{1{,}0} = 0{,}50 \Rightarrow w = 3(0{,}5)^2 - 2(0{,}5)^3 = 0{,}75 - 0{,}25 = \mathbf{0{,}500}$ (exactement à mi-chemin entre Zone 2 et Zone 3).}

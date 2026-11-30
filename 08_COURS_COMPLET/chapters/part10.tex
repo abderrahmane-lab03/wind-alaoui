@@ -1,0 +1,73 @@
+\chapter{Plan d'apprentissage personnalisé}
+
+Ce parcours en \textbf{6 étapes progressives} est conçu pour vous permettre d'acquérir une maîtrise autonome complète du projet — de la physique de base jusqu'à la défense critique des résultats \texttt{T7} et \texttt{T8}. Ne passez à l'étape suivante qu'une fois les critères de maîtrise validés.
+
+\section*{Étape 1 — Physique fondamentale et chaîne énergétique NREL 5 MW}
+\begin{itemize}
+    \item \textbf{Notions à apprendre :} conversion vent $\to$ rotor $\to$ multiplicateur $\to$ DFIG $\to$ réseau ; distinction $P_a$, $P_{\text{méca}}$, $P_{\text{export}}$ ; rendement Jonkman ($94{,}4\%$) vs rendement Joule explicite ($97{,}145\%$) ; Zone 2 vs Zone 3.
+    \item \textbf{Prérequis :} mécanique du point et notion de puissance ($P = F v = T \Omega$).
+    \item \textbf{Équations à maîtriser :} $P_{\text{vent}} = \frac{1}{2}\rho A v^3$, $P_{\text{export}} = -(P_s + P_r)$, $\Omega_g = N \Omega_{\text{rot}}$.
+    \item \textbf{Fichiers à étudier :} Partie I de ce cours ; \texttt{README\_PROJET.md} ; \texttt{nrel5mw\_dfig\_pitch\_config\_corrected.m} (lignes 18--61).
+    \item \textbf{Exercice numérique :} Calculez $P_{\text{vent}}$ à $v = 11{,}4\text{ m/s}$ ($R = 63\text{ m}$, $\rho = 1{,}225\text{ kg/m}^3$), puis vérifiez le rapport $P_{\text{export}} / P_{\text{vent}}$ pour $P_{\text{export}} = 5{,}0\text{ MW}$. \textit{(Réponse : $P_{\text{vent}} = 11{,}313\text{ MW}$, rapport global $= 44{,}2\%$ $< 59{,}26\%$ de Betz.)}
+    \item \textbf{Autoévaluation :} Quelle est la différence entre $5{,}000\text{ MW}$, $5{,}1469\text{ MW}$ et $5{,}2966\text{ MW}$ ?
+    \item \textbf{Test pratique :} Dessinez de mémoire la chaîne à 5 blocs (Figure~\ref{fig:chain_conversion}) en plaçant les vitesses de rotation ($12{,}1\text{ rpm}$ et $1\,173{,}7\text{ rpm}$) et les pertes.
+    \item \textbf{Critère de passage :} Expliquer sans notes la signification exacte des « 5 MW » et situer la transition Zone 2 / Zone 3 à $11{,}4\text{ m/s}$.
+\end{itemize}
+
+\section*{Étape 2 — Aérodynamique et mécanique de l'arbre}
+\begin{itemize}
+    \item \textbf{Notions à apprendre :} limite de Betz ($16/27$), TSR $\lambda$, surface $C_p(\lambda,\beta)$, réflexion d'inertie $J_{\text{eq}}$, bilan de couples et dynamique de l'actionneur pitch ($\tau_p$, $\pm 8^\circ/\text{s}$).
+    \item \textbf{Prérequis :} Étape 1 ; dérivation simple et intégrale de l'énergie cinétique $E_c = \frac{1}{2}J\Omega^2$.
+    \item \textbf{Équations à maîtriser :} $\lambda = \frac{\omega_r R}{v}$, $T_{\text{aero,LSS}} = \frac{P_a}{\omega_r}$, $J_{\text{eq}} = J_{\text{gen}} + \frac{J_{\text{rotor}}}{N^2}$, $J_{\text{eq}}\dot{\Omega}_g = T_{\text{drive}} + T_{\text{em}}$.
+    \item \textbf{Fichiers à étudier :} Parties II et III ; \texttt{bem\_aerodynamics.py} ; \texttt{Cp\_NREL5MW\_ROSCO\_extended.csv}.
+    \item \textbf{Exercice numérique :} Retrouvez à la main les deux valeurs $J_{\text{eq}}$ ($546{,}437$ vs $4\,653{,}494\text{ kg}\cdot\text{m}^2$) et calculez $H = \frac{E_{c0}}{P_{\text{nom}}}$ à $\Omega_{\text{ref}} = 122{,}9096\text{ rad/s}$. \textit{(Réponse : $E_{c0} = 35{,}149\text{ MJ} \Rightarrow H = 7{,}03\text{ s}$.)}
+    \item \textbf{Autoévaluation :} Pourquoi la table \texttt{WT\_Perf\_corrected} ne permet-elle pas de simuler $v = 15\text{ m/s}$ en Zone 3 ?
+    \item \textbf{Test pratique :} À l'aide d'un script Python de 10 lignes sur \texttt{Cp\_NREL5MW\_ROSCO\_extended.csv}, retrouvez $C_{p,\max} = 0{,}465861$ à $\lambda = 7{,}50, \beta = 0^\circ$.
+    \item \textbf{Critère de passage :} Démontrer par l'énergie cinétique la formule en $1/N^2$ et expliquer pourquoi $J_{\text{eq}}$ erroné saturait le pitch en S4.
+\end{itemize}
+
+\section*{Étape 3 — Théorie et équations $d$-$q$ de la DFIG}
+\begin{itemize}
+    \item \textbf{Notions à apprendre :} champ tournant ($\Omega_s = 1200\text{ rpm}$), glissement $s$, régimes hypo/hypersynchrone, transformations Clarke/Park, repère SVO vs SFOC, couple électromagnétique, puissances $(P_s, P_r, Q_s)$, base per-unit Phase 25.
+    \item \textbf{Prérequis :} Étape 2 ; bases des circuits triphasés et nombres complexes/vecteurs tournants.
+    \item \textbf{Équations à maîtriser :} $s = \frac{\Omega_s - \Omega_g}{\Omega_s}$, les 4 ODE de flux $\dot{\psi}_{dq}$, inversion $\delta = L_s L_r - L_m^2$, $T_{\text{em}} = \frac{3}{2}p(\psi_{ds}i_{qs}-\psi_{qs}i_{ds})$, $P_{\text{ag},r} = -s\Omega_s T_{\text{em}}$.
+    \item \textbf{Fichiers à étudier :} Partie IV ; \texttt{nrel5mw\_dfig\_config\_pi.m} (lignes 63--96) ; \texttt{dfig\_dq\_python\_reference.py} ; \texttt{phase55\_simulink\_results.json}.
+    \item \textbf{Exercice numérique :} À partir de $S_b = 6\text{ MVA}$, $V_{\text{LL}} = 690\text{ V}$, $f = 60\text{ Hz}$, recalculez $Z_b, L_b, R_s, R_r, L_m$ et vérifiez le bilan $P_r = P_{\text{ag},r} + P_{\text{cu},r}$ à $t = 5\text{ s}$.
+    \item \textbf{Autoévaluation :} Pourquoi $P_{\text{ag},r}$ est-il positif alors que $T_{\text{em}} < 0$ et $s > 0$ ?
+    \item \textbf{Test pratique :} Écrivez de mémoire les 4 signes dans $P_{\text{export}} = -(P_s + P_r)$ en régime hyposynchrone nominal.
+    \item \textbf{Critère de passage :} Savoir justifier le facteur $1{,}5$, le signe de $P_r$ et l'origine Phase 25 des paramètres électriques.
+\end{itemize}
+
+\section*{Étape 4 — Architecture logicielle MATLAB/Simulink et Python}
+\begin{itemize}
+    \item \textbf{Notions à apprendre :} construction programmatique des \texttt{.slx}, 6 sous-systèmes, 9 intégrateurs cassant les boucles algébriques, solveur \texttt{ode4} ($1\text{ ms}$), rôle exact des scripts Python (statique/audit vs Simulink dynamique).
+    \item \textbf{Prérequis :} Étapes 1 à 3 ; notions de base de programmation MATLAB et Python.
+    \item \textbf{Équations à maîtriser :} lois discrètes/continues dans \texttt{TorqueLimiter}, \texttt{DFIGControlLogic} (Hermite $C^1$ + tracking anti-windup) et \texttt{PitchControlLogic} ($G_K(\theta)$ + DISCON).
+    \item \textbf{Fichiers à étudier :} Parties V et VI ; \texttt{build\_nrel5mw\_dfig\_pitch\_corrected.m} ; \texttt{run\_phase55b2\_t8\_feasibility.m} ; \texttt{test\_phase55b2\_t7\_evaluation.py}.
+    \item \textbf{Exercice numérique :} Calculez le facteur $G_K(\theta)$ à $\theta = 0^\circ$ et à $\theta = 10{,}53^\circ$ ($\theta_k = 6{,}3023^\circ$) et le poids $w(\theta)$ de Hermite à $\theta = 0{,}70^\circ$ ($\theta_1 = 0{,}2^\circ, \theta_2 = 1{,}2^\circ$). \textit{(Réponse : $G_K = 1{,}000$ puis $0{,}3744$ ; $\bar{\theta} = 0{,}5 \Rightarrow w = 0{,}500$.)}
+    \item \textbf{Autoévaluation :} Quel est le seul fichier CSV du dépôt contenant les courants $i_{dq}$ et puissances $P_s, P_r$ ?
+    \item \textbf{Test pratique :} Tracez le graphe des 6 sous-systèmes Simulink et indiquez où se trouvent les 9 intégrateurs.
+    \item \textbf{Critère de passage :} Expliquer la différence entre ce qui est couplé dynamiquement dans les \texttt{.slx} et ce qui est simplifié/absent (bus DC, GSC, arbre 2-masses).
+\end{itemize}
+
+\section*{Étape 5 — Maîtrise des résultats S1–S5, T7 et T8}
+\begin{itemize}
+    \item \textbf{Notions à apprendre :} comparaison Zone 2 P vs PI, évolution T0 $\to$ T7 $\to$ T8 sur S4, diagnostic causal de T7 ($3{,}6179^\circ/\text{s} < 8^\circ/\text{s}$), distinction $\Delta E_c$ vs $E_{\text{clip}}$, rôle de $\tau = 0{,}2\text{ s}$ et sensibilité $\Delta t$.
+    \item \textbf{Prérequis :} Étape 4.
+    \item \textbf{Équations à maîtriser :} $E_{\text{clip}} = \int \max(0, P_a - P_{\text{mech}})\,\mathrm{d}t$, $\Delta E_c = \frac{1}{2}J_{\text{eq}}(\Omega_{\text{peak}}^2 - \Omega_0^2)$, $\theta_{\text{raw,T8}} = \theta_{\text{PID}} + \theta_{\text{ff}}(v(t+\tau))$.
+    \item \textbf{Fichiers à étudier :} Partie VII ; \texttt{phase55b2\_t7\_timeseries\_s4.csv} ; \texttt{phase55b2\_t8\_feasibility\_results.json}.
+    \item \textbf{Exercice numérique :} Vérifiez avec \texttt{phase55b2\_t7\_timeseries\_s4.csv} que $\Delta E_c$ entre $t=5{,}0\text{ s}$ et $t=7{,}619\text{ s}$ vaut bien $4{,}1433\text{ MJ}$ alors que $E_{\text{clip}} = 0{,}8555\text{ MJ}$.
+    \item \textbf{Autoévaluation :} Pourquoi $\tau = 1{,}2\text{ s}$ dégrade-t-il la capture transitoire à $t = 3\text{ s}$ par rapport à $\tau = 0{,}2\text{ s}$ ?
+    \item \textbf{Test pratique :} Résumez en 60 secondes le tableau comparatif T7 vs T8 sans confondre $E_{\text{clip}}$ avec des pertes thermiques.
+    \item \textbf{Critère de passage :} Réciter de façon raisonnée les trois causes de la survitesse T7 et les réserves méthodologiques de T8.
+\end{itemize}
+
+\section*{Étape 6 — Esprit critique scientifique et soutenance}
+\begin{itemize}
+    \item \textbf{Notions à apprendre :} vérification numérique vs validation modèle vs validation expérimentale ; statut \texttt{NON VALIDÉE} de la parité Python/Simulink ; anomalie S1/S2 ; limites CAO $54\text{ m}$ PMSG ; perspectives Phase 56 / T10.
+    \item \textbf{Prérequis :} Étapes 1 à 5.
+    \item \textbf{Équations à maîtriser :} modèle de retard LiDAR $v_{\text{preview}}(t) = v_{\text{ideal}}(t + \tau_{\text{lead}} - \Delta\tau)$.
+    \item \textbf{Fichiers à étudier :} Parties VIII et IX ; \texttt{AUDIT\_PRESENTATION.md} ; \texttt{rapport\_final\_nrel5mw\_dfig\_final.tex} (§7).
+    \item \textbf{Exercice :} Préparez une soutenance blanche en répondant à 5 questions aléatoires de la Partie IX en moins de 90 secondes chacune.
+    \item \textbf{Critère final de maîtrise :} Être capable de défendre honnêtement ce que le projet prouve (vérification à $10^{-7}\text{ W}$, dynamique causale T7, potentiel théorique T8) et ce qu'il ne prouve pas encore (LiDAR bruité, parité Python, validation OpenFAST/expérimentale).
+\end{itemize}

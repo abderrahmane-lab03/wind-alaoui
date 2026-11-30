@@ -1,0 +1,30 @@
+\chapter[Préparation à la soutenance]{Préparer une soutenance et répondre aux questions d'un professeur}
+
+\section{Comment structurer votre explication orale}
+Lors d'une soutenance, un bon présentateur suit toujours l'ordre : \textbf{Problème $\to$ Modèle $\to$ Résultat $\to$ Limite}. N'essayez jamais de réciter une liste de sigles. Utilisez les réponses claires ci-dessous pour les questions les plus fréquentes.
+
+\section{Questions essentielles du jury et réponses prêtes à l'emploi}
+
+\paragraph{1. Pourquoi avoir choisi la NREL 5 MW ?}
+Parce que c'est le modèle de référence international ouvert (\texttt{NREL/TP-500-38060}, Jonkman 2009) utilisé par toute la communauté scientifique pour comparer des lois de commande sur des données publiques reproductibles ($R = 63\text{ m}$, $N = 97$, $J_{\text{rotor}} = 38{,}76\times 10^6\text{ kg}\cdot\text{m}^2$).
+
+\paragraph{2. Que représente la puissance nominale de 5 MW ?}
+C'est la puissance électrique active nette livrée au réseau ($P_{\text{export}} = -(P_s + P_r) = 5{,}000\text{ MW}$). En amont, la puissance mécanique sur l'arbre vaut $5{,}1469\text{ MW}$ dans notre modèle DFIG (à cause des $146{,}95\text{ kW}$ de pertes Joule dans le cuivre) et $5{,}297\text{ MW}$ chez Jonkman (rendement générique $94{,}4\%$).
+
+\paragraph{3. Pourquoi le rapport du multiplicateur est-il de 97 ?}
+Pour adapter les $12{,}1\text{ tr/min}$ des grandes pales aux $1\,173{,}7\text{ tr/min}$ de la génératrice ($1\,173{,}7 / 12{,}1 = 97{,}0$). Cela divise le couple énorme des pales par $97$ et l'inertie du rotor par $97^2 = 9\,409$ dans $J_{\text{eq}} = 4\,653{,}494\text{ kg}\cdot\text{m}^2$.
+
+\paragraph{4. Qu'est-ce que le glissement d'une DFIG et comment change le sens de $P_r$ ?}
+Le glissement $s = (\Omega_s - \Omega_g)/\Omega_s$ mesure l'écart relatif entre le champ tournant du stator ($1\,200\text{ tr/min}$) et la vitesse de l'arbre. Au nominal ($1\,173{,}7\text{ tr/min}$), $s = +2{,}192\%$ (\textbf{hyposynchrone}) : le rotor absorbe $+202{,}5\text{ kW}$ pour maintenir le stator à $60\text{ Hz}$. En survitesse au-dessus de $1\,200\text{ tr/min}$, $s < 0$ (\textbf{hypersynchrone}) et le rotor inverse son flux pour injecter lui aussi vers le réseau.
+
+\paragraph{5. Pourquoi la turbine subit-elle $+6{,}28\%$ de survitesse en \texttt{T7} sur S4 ?}
+Ce n'est \textbf{pas} une saturation de vitesse des pales ($3{,}62^\circ/\text{s} < 8^\circ/\text{s}$), mais l'effet du \textbf{retard causal} : le filtre passe-bas ($0{,}40\text{ Hz}$) et le correcteur PID attendent que la vitesse monte déjà pour réagir, alors que la puissance du vent croît comme $v^3$.
+
+\paragraph{6. Pourquoi \texttt{T8} fait-il mieux que \texttt{T7}, et est-il réaliste ?}
+\texttt{T8} lit le vent $0{,}2\text{ s}$ à l'avance et compense le temps de réponse des pales ($\tau_p = 0{,}10\text{ s}$), abaissant le pic à $+0{,}1131\%$ et annulant $E_{\text{clip}}$. Mais il reste \textbf{idéal} : en réalité, il faudrait un capteur LiDAR qui possède du bruit, du moyennage spatial et des retards.
+
+\paragraph{7. Les paramètres électriques DFIG viennent-ils de la doc NREL ?}
+Non : NREL ne définit pas de DFIG. Les valeurs $R_s, R_r, L_{ls}, L_{lr}, L_m$ viennent du modèle équivalent $6\text{ MVA} / 690\text{ V}$ dimensionné en Phase 25 du projet.
+
+\paragraph{8. Quelles sont les limites majeures et les suites prioritaires ?}
+Principales limites : pas d'export CSV des grandeurs $d$-$q$ pour \texttt{T7}/\texttt{T8}, bus DC/GSC idéalisés, arbre rigide 1-masse, parité dynamique Python/Simulink non validée, aucune mesure réelle. Priorités : archiver les 26 signaux \texttt{ToWorkspace}, modéliser un LiDAR réaliste avec retard $\Delta\tau$ (Phase 56) et valider contre OpenFAST.

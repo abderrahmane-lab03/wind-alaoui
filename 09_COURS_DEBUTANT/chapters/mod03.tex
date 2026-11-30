@@ -1,0 +1,73 @@
+\chapter{Puissance, énergie, couple et vitesse de rotation}
+
+\section{Le problème concret : ne pas confondre énergie, puissance et couple}
+En physique, les débutants confondent très souvent \textit{énergie}, \textit{puissance}, \textit{force} et \textit{couple}. Or, sans distinguer ces quatre grandeurs, on ne peut comprendre ni la batterie, ni le multiplicateur, ni la survitesse d'une éolienne.
+
+\analogie{La voiture en montée et la clé à molette}{%
+\begin{itemize}
+    \item \textbf{Énergie (Joules)} = la quantité d'essence dans le réservoir (ce qu'on a accumulé au total).
+    \item \textbf{Puissance (Watts)} = la vitesse à laquelle on consomme cette essence (débit d'énergie à chaque seconde).
+    \item \textbf{Couple (N$\cdot$m)} = l'effort de rotation qu'on exerce sur un boulon avec une clé à molette : plus le manche est long, plus on tourne fort sans forcer davantage avec la main !
+\end{itemize}}
+
+\section{Schéma du couple et de la puissance en rotation}
+La Figure~\ref{fig:m3_couple} résume comment une force sur une pale longue crée un couple énorme, puis comment ce couple se combine à la vitesse de rotation pour donner la puissance.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_m3_couple_bras.pdf}
+\caption{À gauche : définition du couple $T = F \times r$. À droite : conservation de la puissance $P = T \cdot \Omega$ entre l'arbre lent (couple énorme) et l'arbre rapide (vitesse élevée).}
+\label{fig:m3_couple}
+\end{figure}
+
+\section{Grandeurs physiques, unités et formules expliquées terme par terme}
+
+\subsection{Énergie ($E$) et Puissance ($P$)}
+La puissance est le débit d'énergie par seconde :
+\begin{equation}
+    P = \frac{E}{\Delta t} \quad \Longleftrightarrow \quad E = P \times \Delta t
+\end{equation}
+\begin{itemize}
+    \item $P$ : puissance en \textbf{watts} ($\text{W}$). $1\text{ kW} = 10^3\text{ W}$ ; $1\text{ MW} = 10^6\text{ W}$.
+    \item $E$ : énergie en \textbf{joules} ($\text{J}$). $1\text{ MJ} = 10^6\text{ J}$. ($1\text{ J} = 1\text{ W}$ pendant $1\text{ s}$.)
+    \item $\Delta t$ : durée en \textbf{secondes} ($\text{s}$).
+\end{itemize}
+
+\subsection{Vitesse angulaire ($\Omega$) : passer des tr/min aux rad/s}
+Un arbre qui tourne fait un certain nombre de tours par minute ($\text{tr/min}$ ou $\text{rpm}$). En physique et dans MATLAB/Simulink, on utilise toujours le \textbf{radian par seconde} ($\text{rad/s}$). Un tour complet vaut $2\pi$ radians, et une minute vaut $60$ secondes, donc :
+\begin{equation}
+    \Omega\ [\text{rad/s}] = \text{vitesse}\ [\text{tr/min}] \times \frac{2\pi}{60}
+\end{equation}
+
+\subsection{Couple ($T$) et Puissance mécanique ($P_{\text{méca}}$)}
+Lorsqu'un arbre tourne à la vitesse $\Omega$ sous l'effet d'un couple $T$ (en \textbf{newtons-mètres}, $\text{N}\cdot\text{m}$), la puissance transmise vaut :
+\begin{equation}
+    P_{\text{méca}} = T \cdot \Omega
+\end{equation}
+Retenez cette règle d'or : \textbf{à puissance constante, si l'arbre tourne 97 fois plus vite, le couple est 97 fois plus petit !}
+
+\section{Exemples numériques tirés directement de notre projet}
+
+\exemple{Exercice résolu 3.1 --- Vitesses et couples du projet NREL 5 MW}{%
+Dans \texttt{nrel5mw\_dfig\_pitch\_config\_corrected.m}, la génératrice tourne à $1\,173{,}7\text{ tr/min}$ et le rotor lent à $12{,}10\text{ tr/min}$, pour une puissance mécanique nominale de $5\,146\,946\text{ W}$.
+\begin{enumerate}
+    \item \textbf{Conversion en rad/s :}
+    \[
+        \Omega_g = 1\,173{,}7 \times \frac{2\pi}{60} \approx \mathbf{122{,}91\text{ rad/s}}, \qquad
+        \Omega_{\text{rot}} = 12{,}10 \times \frac{2\pi}{60} \approx \mathbf{1{,}267\text{ rad/s}}.
+    \]
+    \item \textbf{Couple sur l'arbre rapide (HSS) et sur l'arbre lent (LSS) :}
+    \[
+        T_{\text{HSS}} = \frac{5\,146\,946}{122{,}9096} = \mathbf{41\,875{,}87\text{ N}\cdot\text{m}}, \qquad
+        T_{\text{LSS}} = \frac{5\,146\,946}{1{,}267109} = \mathbf{4\,061\,960\text{ N}\cdot\text{m}}.
+    \]
+    \item \textbf{Énergie produite en 10 secondes au nominal ($5\text{ MW}$) :} $E = 5\text{ MW} \times 10\text{ s} = \mathbf{50\text{ MJ}}$.
+\end{enumerate}}
+
+\section{Autoévaluation et exercice corrigé}
+\textbf{Questions :} (1) Quelle unité utilise MATLAB/Simulink pour les vitesses de rotation ? (2) Pourquoi l'arbre des pales subit-il un couple 97 fois plus grand que celui de la génératrice ?
+
+\exemple{Exercice 3.2 --- Calcul d'énergie}{%
+Dans la simulation \texttt{T7} sur la rafale S4, l'indicateur $E_{\text{clip}}$ vaut $0{,}8555\text{ MJ}$ sur une durée de $2{,}228\text{ s}$. Quelle puissance moyenne d'écrêtage cela représente-t-il pendant cet intervalle ?
+\par\smallskip
+\textbf{Correction :} $P_{\text{moy}} = \frac{E}{\Delta t} = \frac{0{,}8555\times 10^6\text{ J}}{2{,}228\text{ s}} \approx \mathbf{384\,000\text{ W}} = 0{,}384\text{ MW}$.}

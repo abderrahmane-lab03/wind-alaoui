@@ -1,0 +1,124 @@
+\chapter{Préparation aux questions du professeur}
+
+Ce chapitre prépare systématiquement les \textbf{16 questions techniques} les plus probables en soutenance. Pour chacune, vous disposez d'une réponse courte prête à être prononcée en $30\text{ secondes}$, d'une explication approfondie, des équations/résultats justificatifs, des preuves exactes dans le dépôt et des réserves scientifiques à assumer devant le jury.
+
+\newcommand{\qa}[6]{%
+  \section{#1}
+  \encadre{Réponse courte (soutenance)}{#2}
+  \noindent\textbf{Explication approfondie :} #3\par\smallskip
+  \noindent\textbf{Équations et résultats justificatifs :} #4\par\smallskip
+  \noindent\textbf{Preuves dans le dépôt :} \texttt{#5}\par\smallskip
+  \noindent\textbf{Réserves scientifiques à mentionner :} #6\par\medskip
+}
+
+\qa{1. Pourquoi avoir choisi la turbine NREL 5 MW ?}{%
+C'est le standard académique international de référence (\texttt{NREL/TP-500-38060}, Jonkman 2009) pour les éoliennes offshore multi-mégawatts, permettant de valider nos lois de commande sur des données géométriques, inertielles et aérodynamiques publiques et reproductibles.}{%
+Contrairement à une machine commerciale dont les profils aérodynamiques et tenseurs d'inertie sont confidentiels, la NREL 5 MW fournit toutes les polaires de pales (\texttt{WT\_Perf}, \texttt{ROSCO}), les inerties exactes ($J_{\text{rotor}}, J_{\text{gen}}$), le rapport $N=97$ et le contrôleur baseline DISCON, ce qui facilite la comparaison critique avec la littérature.}{%
+$R = 63\text{ m}$, $D = 126\text{ m}$, $P_{\text{nom}} = 5{,}0\text{ MW}$, $v_{\text{in}}/v_{\text{rated}}/v_{\text{out}} = 3{,}0 / 11{,}4 / 25{,}0\text{ m/s}$, $J_{\text{rotor}} = 38\,759\,228\text{ kg}\cdot\text{m}^2$.}{%
+nrel5mw\_dfig\_pitch\_config\_corrected.m ; Files(1).zip ; Cp\_NREL5MW\_ROSCO\_extended.csv}{%
+La référence NREL 5 MW n'est pas associée à une DFIG réelle spécifique ; le couplage avec une DFIG 6 MVA est une construction de modélisation du projet.}
+
+\qa{2. Que représente la puissance nominale de 5 MW ?}{%
+Elle représente la puissance électrique active nette injectée au point de raccordement réseau ($P_{\text{export}} = -(P_s + P_r) = 5{,}000\text{ MW}$), et non la puissance mécanique sur l'arbre ni la puissance aérodynamique brute du vent.}{%
+Pour exporter $5{,}000\text{ MW}$ au réseau, l'arbre mécanique doit fournir davantage afin de compenser les pertes. Selon le niveau de détail de la modélisation, deux puissances mécaniques nominales apparaissent : $5{,}297\text{ MW}$ chez Jonkman (rendement générique $\eta_{\text{gen}} = 94{,}4\%$) et $5{,}1469\text{ MW}$ dans notre modèle DFIG (pertes Joule explicites $P_{\text{cu,tot}} = 146{,}95\text{ kW}$, soit $\eta_{\text{élec}} = 97{,}145\%$).}{%
+$P_{\text{export}} = -(P_s + P_r) = -(-5\,202{,}49 + 202{,}49)\text{ kW} = 5\,000{,}00\text{ kW}$ à $t=5\text{ s}$ (Phase 5.5).}{%
+phase55\_simulink\_results.json ; nrel5mw\_dfig\_config\_pi.m (lignes 57--59)}{%
+Les pertes mécaniques du multiplicateur ($\eta_{\text{gb}} = 1{,}0$) et les pertes de commutation PWM des convertisseurs RSC/GSC ne sont pas modélisées.}
+
+\qa{3. Comment calculer la puissance aérodynamique et le couple ?}{%
+On calcule d'abord le rapport de vitesse en bout de pale $\lambda = \omega_r R / v$, on interpole $C_p(\lambda,\theta)$ dans la table 2D, puis $P_a = \frac{1}{2}\rho A v^3 C_p(\lambda,\theta)$ et $T_{\text{aero,LSS}} = P_a / \omega_r$.}{%
+La puissance disponible dans le tube de courant vaut $\frac{1}{2}\rho A v^3$ et ne peut dépasser la limite de Betz ($C_p \le 16/27 \approx 0{,}593$). En pratique, $C_{p,\max} = 0{,}4868$ (\texttt{WT\_Perf}) ou $0{,}4659$ (\texttt{ROSCO\_extended}). Le couple est ensuite divisé par $N=97$ côté arbre rapide puis bridé par \texttt{TorqueLimiter}.}{%
+$P_a = \frac{1}{2}\times 1{,}225\times 12\,468{,}98 \times v^3 C_p(\lambda,\theta)$ ; $T_{\text{aero,LSS}} = P_a / \max(|\omega_r|, 0{,}01)$.}{%
+build\_nrel5mw\_dfig\_pitch\_corrected.m (lignes 161--235) ; bem\_aerodynamics.py}{%
+Le calcul Simulink utilise une table $C_p(\lambda,\theta)$ quasi-statique sans décrochage dynamique ni sillage instationnaire.}
+
+\qa{4. Pourquoi le rapport du multiplicateur est-il de 97 ?}{%
+Parce que la turbine tourne très lentement ($12{,}1\text{ tr/min}$ pour limiter la vitesse en bout de pale et le bruit/érosion), tandis que la génératrice asynchrone $60\text{ Hz}$ à 3 paires de pôles tourne autour de $1\,173{,}7\text{ tr/min}$ : $1\,173{,}7 / 12{,}1 = 97{,}0$.}{%
+Sans multiplicateur, il faudrait une génératrice annulaire à très grand nombre de pôles (type PMSG direct-drive), beaucoup plus lourde et coûteuse. Avec $N=97$, le couple énorme du rotor ($\sim 4{,}06\text{ MN}\cdot\text{m}$) est ramené à $-41{,}88\text{ kN}\cdot\text{m}$ sur l'arbre rapide, et l'inertie rotor est divisée par $N^2 = 9\,409$ dans $J_{\text{eq}} = J_{\text{gen}} + J_{\text{rotor}}/N^2$.}{%
+$\Omega_g = 97 \cdot \Omega_{\text{rot}} = 97 \times 1{,}267109 = 122{,}909577\text{ rad/s}$ ; $J_{\text{eq}} = 534{,}116 + 38\,759\,228/97^2 = 4\,653{,}494\text{ kg}\cdot\text{m}^2$.}{%
+nrel5mw\_dfig\_pitch\_config\_corrected.m (lignes 49--56) ; NREL/TP-500-38060 Table 4-1}{%
+Le multiplicateur est supposé rigide et sans perte ($\eta_{\text{gb}} = 1{,}0$), sans jeu ni flexibilité torsionnelle.}
+
+\qa{5. Qu'est-ce que le glissement d'une DFIG ?}{%
+Le glissement $s = (\Omega_s - \Omega_g)/\Omega_s$ mesure l'écart relatif entre la vitesse du champ tournant statorique ($\Omega_s = 1\,200\text{ tr/min}$ à $60\text{ Hz}$, $p=3$) et la vitesse mécanique réelle du rotor $\Omega_g$.}{%
+Il fixe directement la fréquence des courants rotoriques injectés par le convertisseur RSC ($f_r = s f_s$) et la fraction de puissance transitant par le rotor ($P_{\text{ag},r} \approx -s P_{\text{ag},s}$). Au point nominal du projet ($1\,173{,}7\text{ tr/min}$), $s = +2{,}192\%$ ($f_r = 1{,}315\text{ Hz}$).}{%
+$s = (125{,}6637 - 122{,}9096)/125{,}6637 = +0{,}021917$. En survitesse T7 S4 ($130{,}63\text{ rad/s}$), $s = -0{,}0395$ ($-3{,}95\%$).}{%
+build\_nrel5mw\_dfig\_pitch\_corrected.m (lignes 348--350) ; phase55\_simulink\_results.json}{%
+Dans T7 et T8, la série temporelle \texttt{slip\_ts} existe dans le modèle \texttt{.slx} mais n'a pas été exportée dans les CSV.}
+
+\qa{6. Comment le sens du transfert de puissance du rotor varie-t-il ?}{%
+En régime hyposynchrone ($s > 0$, $\Omega_g < 1\,200\text{ tr/min}$), le rotor absorbe de la puissance depuis le réseau via les convertisseurs ($P_r > 0$) ; en régime hypersynchrone ($s < 0$, $\Omega_g > 1\,200\text{ tr/min}$), le rotor inverse son flux et injecte de la puissance vers le réseau ($P_r < 0$).}{%
+En convention récepteur avec $T_{\text{em}} < 0$ (mode génératrice), la puissance d'entrefer rotorique vaut $P_{\text{ag},r} = -s \Omega_s T_{\text{em}}$. Comme $T_{\text{em}} < 0$, le signe de $P_{\text{ag},r}$ suit celui de $s$ : positif en hyposynchrone (le RSC alimente le rotor à $+202{,}49\text{ kW}$ au nominal pour compenser $P_{\text{ag},r} = +115{,}33\text{ kW}$ et les pertes cuivre $87{,}16\text{ kW}$) et négatif en hypersynchrone.}{%
+$P_r = P_{\text{ag},r} + P_{\text{cu},r} = +115\,331{,}22 + 87\,158{,}74 = +202\,489{,}96\text{ W}$ à $t=5\text{ s}$ (Phase 5.5).}{%
+phase55\_simulink\_timeseries.csv ; rapport\_final\_nrel5mw\_dfig\_final.tex (Ch. 4)}{%
+Le bus DC et le GSC étant idéalisés, la capacité réelle du convertisseur à absorber ou évacuer $P_r$ sous forte excursion de tension n'est pas testée.}
+
+\qa{7. Que se passe-t-il lorsque la vitesse du vent augmente brutalement ?}{%
+La puissance aérodynamique croît comme le cube du vent ($v^3$) avant que les pales n'aient le temps de s'ouvrir, générant un excès de couple moteur sur l'arbre rapide qui accélère le rotor (survitesse).}{%
+Lors de la rampe S4 ($11{,}4 \to 15{,}0\text{ m/s}$), la puissance disponible du vent est multipliée par $2{,}28$. En régulation causale T7, le filtre passe-bas ($0{,}40\text{ Hz}$) et le PID attendent l'accumulation de l'erreur $\Omega_{\text{gf}} - \Omega_{\text{ref}}$ ; $P_{\text{aero}}$ monte à $7{,}0358\text{ MW}$, \texttt{TorqueLimiter} écrête $P_{\text{mech}}$ à $6{,}4337\text{ MW}$ ($E_{\text{clip}} = 0{,}8555\text{ MJ}$), puis l'ouverture des pales jusqu'à $11{,}62^\circ$ ramène la vitesse à $\Omega_{\text{ref}}$ et l'export à $5{,}000\text{ MW}$.}{%
+Pic T7 : $\omega_{\max} = 130{,}6334\text{ rad/s}$ ($+6{,}2842\%$) à $t = 7{,}619\text{ s}$ ; retour à $\pm 2\%$ en $t_{2\%} = 13{,}11\text{ s}$.}{%
+phase55b2\_t7\_timeseries\_s4.csv ; chart6\_t7\_aero\_meca\_s4.png ; chart7\_t7\_s4\_analysis.png}{%
+Ces résultats supposent un vent scalaire uniforme sur tout le disque rotorique (pas de turbulence 3D ni cisaillement).}
+
+\qa{8. Pourquoi la turbine peut-elle subir une survitesse ?}{%
+Une survitesse survient chaque fois que le couple mécanique moteur $T_{\text{drive,HSS}}$ dépasse le couple résistant $|T_{\text{em}}|$ pendant un intervalle de temps fini, stockant l'excédent d'énergie sous forme cinétique $\Delta E_c = \frac{1}{2}J_{\text{eq}}(\Omega_{\max}^2 - \Omega_0^2)$.}{%
+L'audit T7 démontre un fait décisif : sur la rampe S4, l'actionneur pitch n'est \textbf{jamais saturé en vitesse} ($|\dot{\theta}|_{\max} = 3{,}6179^\circ/\text{s} < 8{,}0^\circ/\text{s}$). La survitesse de $+6{,}2842\%$ vient donc du \textbf{retard de phase causal} introduit par le filtre de mesure ($0{,}40\text{ Hz}$) et la dynamique d'accumulation PID/actionneur, combiné au plafond du couple génératrice.}{%
+$W_{\text{net}} = \int (P_{\text{mech}} - P_{\text{em}})\,\mathrm{d}t = 4{,}1433\text{ MJ} \approx \Delta E_c$ (écart $0{,}020\text{ J}$).}{%
+phase55b2\_t7\_timeseries\_s4.csv ; rapport\_final\_nrel5mw\_dfig\_final.tex (§7.1)}{%
+En Phase 5.5b2 pré-R, une erreur de paramétrage ($J_{\text{eq}} = 546{,}44$ au lieu de $4\,653{,}49\text{ kg}\cdot\text{m}^2$) amplifiait artificiellement la survitesse à $+17{,}79\%$ avec saturation à $8^\circ/\text{s}$.}
+
+\qa{9. Pourquoi T8 donne-t-il de meilleurs résultats que T7 ?}{%
+Parce que T8 ajoute une voie anticipative (feedforward $\theta_{\text{ff}}(v(t+\tau))$) qui commence à ouvrir les pales dès que la rafale est détectée à l'horizon $\tau = 0{,}2\text{ s}$, éliminant le retard causal du filtre et du PID.}{%
+Alors que T7 doit subir une erreur de vitesse avant d'agir, T8 calcule directement l'angle d'équilibre statique ROSCO correspondant au vent futur $v(t+0{,}2\text{ s})$. La compensation $\tau = 0{,}2\text{ s}$ annule le temps mort de l'actionneur ($\tau_p = 0{,}10\text{ s}$) et la montée de $P_{\text{aero}}$ est coupée à $5{,}2811\text{ MW}$ (sous le plafond $6{,}4337\text{ MW}$), supprimant $E_{\text{clip}}$ ($0\text{ MJ}$) et réduisant le pic à $+0{,}1131\%$.}{%
+T7 : $+6{,}2842\%$, $3{,}6179^\circ/\text{s}$, $E_{\text{clip}} = 0{,}8555\text{ MJ}$ vs T8 ($\tau=0{,}2\text{ s}$) : $+0{,}1131\%$, $6{,}7310^\circ/\text{s}$, $E_{\text{clip}} = 0\text{ MJ}$.}{%
+run\_phase55b2\_t8\_feasibility.m ; phase55b2\_t8\_feasibility\_results.json ; chart8\_t7\_vs\_t8\_common.png}{%
+La comparaison directe CSV entre T7 et T8 se limite aux grandeurs mécaniques/pitch communes ($P_{\text{export}}$ et $T_{\text{em}}$ absents des CSV `tau00`/`tau12`).}
+
+\qa{10. T8 est-il physiquement réaliste ?}{%
+Non dans sa forme actuelle : T8 est une \textbf{preuve de concept déterministe idéale} (borne supérieure théorique), car il lit directement le profil mathématique futur exact $v_{\text{ramp}}(t+\tau)$ sans capteur physique ni bruit.}{%
+Sur une éolienne réelle, un LiDAR nacellé mesure le vent $50\text{ à }100\text{ m}$ en amont, mais souffre de bruit haute fréquence, d'un moyennage volumique le long du faisceau laser, d'une erreur d'évolution de la rafale entre le point de mesure et le rotor (bris de l'hypothèse de Taylor gelée) et de retards de filtrage. De plus, la table de sensibilité montre qu'une erreur de datation positive $\Delta t > 0$ crée un creux de sous-vitesse ($-1{,}75\%$).}{%
+Sensibilité T8 ($\tau_{\text{nom}}=1{,}2\text{ s}$) : sous-vitesse de $-0{,}62\%$ ($\Delta t = -0{,}5\text{ s}$) à $-1{,}75\%$ ($\Delta t = +0{,}5\text{ s}$) ; sous-estimation d'amplitude $-13\%$ donne $+2{,}55\%$.}{%
+run\_phase55b2\_t8\_feasibility.m (lignes 71--90) ; phase55b2\_t8\_feasibility\_results.json}{%
+Une étude Phase 56 / T10 modélisant explicitement le retard LiDAR $\Delta\tau$ et le bruit de mesure est indispensable avant toute validation industrielle.}
+
+\qa{11. Comment vérifier que les équations sont correctement implémentées ?}{%
+Par quatre niveaux de contrôle croisé : fermeture algébrique des puissances à $10^{-7}\text{ W}$, conservation mécanique $W_{\text{net}} = \Delta E_c$ à $0{,}020\text{ J}$, test de convergence du solveur \texttt{ode4} ($h = 1{,}0 \to 0{,}2\text{ ms}$) et audit des scripts \texttt{.m} / \texttt{.py}.}{%
+La lecture directe de \texttt{build\_nrel5mw\_dfig\_pitch\_corrected.m} confirme l'absence de boîte noire et la présence explicite de chaque équation. L'intégration numérique de $W_{\text{net}}$ et $\Delta E_c$ sur le CSV T7 S4 valide la cohérence de \texttt{Mechanical\_Drivetrain} à $4{,}8\times 10^{-7}\%$ près.}{%
+Résidu DFIG $t=5\text{ s}$ : $1{,}66\times 10^{-7}\text{ W}$ ; convergence \texttt{ode4} : $|\Delta\omega_{\max}| < 3{,}3\times 10^{-6}\text{ rad/s}$ ; $|\Delta E_c - W_{\text{net}}| = 0{,}0201\text{ J}$.}{%
+audit\_temporal\_convergence.m ; test\_phase55*.py ; phase55b2\_t7\_timeseries\_s4.csv}{%
+Ces contrôles constituent une \textbf{vérification numérique} interne du code, et non une validation expérimentale sur machine réelle.}
+
+\qa{12. Les paramètres électriques correspondent-ils à une génératrice NREL 5 MW documentée ?}{%
+Non. La documentation officielle \texttt{NREL/TP-500-38060} ne décrit aucune machine DFIG ; nos paramètres $(R_s, R_r, L_{ls}, L_{lr}, L_m)$ proviennent du modèle équivalent 6 MVA / 690 V / 60 Hz dimensionné en Phase 25 du projet.}{%
+Jonkman (2009) spécifie uniquement une génératrice générique à rendement constant $94{,}4\%$. Pour étudier les grandeurs internes $d$-$q$ ($i_{dq}, v_{dq}, \psi_{dq}, P_s, P_r, Q_s$), le projet a construit une DFIG équivalente en per-unit ($S_b = 6\text{ MVA}$, $Z_b = 0{,}07935\ \Omega$), en écartant les prototypes préliminaires 2 MW inspirés de Petersson ($L_m = 2{,}538\text{ mH}$).}{%
+$R_s = 0{,}012\text{ pu} = 0{,}9522\text{ m}\Omega$, $R_r = 0{,}018\text{ pu} = 1{,}4283\text{ m}\Omega$, $L_m = 3{,}00\text{ pu} = 0{,}63145\text{ mH}$.}{%
+nrel5mw\_dfig\_config\_pi.m (lignes 63--82) ; PHASE55B1\_AUDIT.md}{%
+Les paramètres électriques doivent toujours être présentés comme un modèle équivalent 6 MVA cohérent avec la turbine 5 MW, jamais comme des données constructeur NREL.}
+
+\qa{13. La turbine et la DFIG sont-elles entièrement couplées dynamiquement ?}{%
+Le couplage électromécanique principal (arbre 1-masse $\leftrightarrow$ 4 flux $d$-$q$ de la DFIG $\leftrightarrow$ contrôleurs PI/pitch) est bien dynamique à pas de $1\text{ ms}$, mais les convertisseurs (bus DC, GSC, boucles internes de courant) sont idéalisés ou statiques.}{%
+En effet, $\Omega_g(t)$ pilote en temps réel le glissement de la DFIG et $T_{\text{em}}(t)$ freine dynamiquement l'arbre. En revanche, $(v_{dr}, v_{qr})$ provient d'une loi Jacobienne linéaire statique autour du point nominal, le bus DC n'a pas d'équation d'état $\mathrm{d}V_{\text{dc}}/\mathrm{d}t$, et l'arbre n'a pas de torsion 2-masses.}{%
+9 intégrateurs continus au total : 1 (\texttt{Speed}) + 4 (\texttt{Flux}) + 1 (\texttt{DFIG\_PI}) + 3 (\texttt{Pitch}).}{%
+build\_nrel5mw\_dfig\_pitch\_corrected.m ; Fig.~\ref{fig:real_arch}}{%
+La tenue aux creux de tension réseau (LVRT) et la stabilité du bus DC ne peuvent pas être étudiées avec ce modèle moyen.}
+
+\qa{14. Quels résultats sont les mieux établis ?}{%
+Les résultats les mieux établis sont : (1) la fermeture algébrique à $10^{-7}\text{ W}$ et la suppression du statisme Zone 2 par le PI (Phase 5.5b) ; (2) la correction d'inertie $J_{\text{eq}} = 4\,653{,}49\text{ kg}\cdot\text{m}^2$ ; (3) le diagnostic causal complet de T7 sur S4 ($+6{,}2842\%$, $3{,}6179^\circ/\text{s}$ sans saturation, $\Delta E_c = 4{,}1433\text{ MJ} \ne E_{\text{clip}} = 0{,}8555\text{ MJ}$).}{%
+Tous ces résultats reposent sur des séries temporelles CSV brutes reproductibles, des bilans analytiques fermés et une convergence vérifiée du solveur \texttt{ode4}. La comparaison T8 ($\tau = 0{,}2\text{ s} \Rightarrow +0{,}1131\%$) est également numériquement exacte dans son périmètre déterministe.}{%
+Résidu $1{,}66\times 10^{-7}\text{ W}$ (Phase 5.5) ; $\Delta E_c - W_{\text{net}} = 0{,}0201\text{ J}$ (T7 S4) ; convergence $< 3{,}3\times 10^{-6}\text{ rad/s}$.}{%
+phase55\_simulink\_results.json ; phase55b2\_t7\_timeseries\_s4.csv ; audit\_convergence\_results.json}{%
+La hiérarchie épistémique distingue fermement ces résultats de simulation vérifiés d'une validation expérimentale ou OpenFAST.}
+
+\qa{15. Quelles sont les principales limites du projet ?}{%
+Cinq limites majeures : (1) absence d'export CSV des grandeurs électriques DFIG pour T7/T8 ; (2) parité dynamique Python/Simulink non validée ; (3) idéalisation du vent futur $v(t+\tau)$ en T8 ; (4) bus DC, GSC et torsion 2-masses non modélisés ; (5) gains PI DFIG conservés de $J_{\text{eq}}=546{,}44$ sans ré-accordage à $4\,653{,}49\text{ kg}\cdot\text{m}^2$.}{%
+À cela s'ajoute une anomalie de libellés S1/S2 dans \texttt{t9\_results\_table.csv} (corrigée par retour aux scripts exécutés) et l'exclusion nécessaire de la maquette CAO externe $54\text{ m}$ PMSG.}{%
+T7 CSV = 14 col. (0 $i_{dq}, P_s, P_r$) ; T8 CSV = 6 ou 9 col. ; 0 fichier \texttt{.mat} sauvegardé pour T1–T8.}{%
+AUDIT\_PRESENTATION.md ; rapport\_final\_nrel5mw\_dfig\_final.tex (§7.2--7.4)}{%
+Toutes ces limites sont documentées de façon transparente dans le mémoire et l'audit.}
+
+\qa{16. Quelles améliorations faudrait-il réaliser en priorité ?}{%
+Dans l'ordre : (1) archiver les 26 signaux \texttt{ToWorkspace} pour T7/T8 ; (2) introduire un modèle LiDAR réaliste avec retard $\Delta\tau$ et turbulence 3D (Phase 56 / T10) ; (3) établir la parité dynamique Python $\leftrightarrow$ Simulink $\leftrightarrow$ OpenFAST ; (4) ajouter l'arbre 2-masses, le bus DC/GSC et le crowbar LVRT.}{%
+Archiver les 26 signaux permet immédiatement de vérifier les courants rotoriques de crête lors des rafales S3–S5. L'étude LiDAR Phase 56 permettra de fixer le seuil $\Delta\tau_{\text{crit}}$ où T8 cesse d'être avantageux face à T7. Ensuite seulement, l'extension 2-masses et bus DC/LVRT rendra le modèle apte aux études de conformité réseau (\textit{Grid Code}).}{%
+$v_{\text{preview}}(t) = v_{\text{ideal}}(t + \tau_{\text{lead}} - \Delta\tau)$ (Eq. 7.1 du rapport final, Phase 56 / T10).}{%
+rapport\_final\_nrel5mw\_dfig\_final.tex (§7.5) ; Fig.~\ref{fig:missing_links}}{%
+Aucune de ces extensions n'est encore exécutée dans le dépôt figé actuel.}

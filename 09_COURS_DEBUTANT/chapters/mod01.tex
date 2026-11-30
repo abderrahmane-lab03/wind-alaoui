@@ -1,0 +1,55 @@
+\chapter{Qu'est-ce qu'une éolienne et comment produit-elle de l'électricité ?}
+
+\section{Le problème concret : transformer un mouvement d'air en électricité}
+Le vent possède de l'énergie parce que l'air a une masse et qu'il se déplace. Mais nos appareils électriques ne fonctionnent pas avec du vent : ils ont besoin d'un \textbf{courant électrique} à tension et fréquence stables. Une éolienne est une machine qui résout ce problème en réalisant deux transformations successives :
+\begin{enumerate}
+    \item transformer le déplacement rectiligne de l'air en \textbf{rotation mécanique} d'un arbre (grâce aux pales) ;
+    \item transformer cette rotation mécanique en \textbf{énergie électrique} envoyée sur le réseau (grâce à une génératrice).
+\end{enumerate}
+
+\analogie{Le moulin à vent et la dynamo de vélo}{%
+Pensez à un vieux moulin à vent : le vent fait tourner de grandes ailes pour faire tourner une meule. Remplacez maintenant la meule par une dynamo de vélo géante : quand la roue tourne, la dynamo allume le phare. Une éolienne moderne fonctionne exactement sur ce principe, à une échelle industrielle.}
+
+\section{Schéma simple et vocabulaire de base}
+La Figure~\ref{fig:m1_eolienne} montre les éléments essentiels situés en haut du mât, à l'intérieur de la \textbf{nacelle} (le caisson posé tout en haut de la tour).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_m1_eolienne_simple.pdf}
+\caption{Vue simplifiée d'une éolienne : le vent fait tourner les pales lentement, le multiplicateur accélère la rotation et la génératrice produit l'électricité à $60\text{ Hz}$.}
+\label{fig:m1_eolienne}
+\end{figure}
+
+\noindent\textbf{Définition des premiers mots techniques (sans jargon) :}
+\begin{itemize}
+    \item \textbf{Pale} : grande aile profilée (comme une aile d'avion) qui capte la poussée du vent. Notre éolienne en possède $3$, longues de $63\text{ m}$ chacune.
+    \item \textbf{Moyeu} : pièce centrale où les 3 pales sont fixées. L'ensemble \textit{3 pales + moyeu} forme le \textbf{rotor}.
+    \item \textbf{Arbre} : barre d'acier cylindrique qui tourne pour transmettre un mouvement de rotation (comme l'essieu d'une roue).
+    \item \textbf{Multiplicateur} : boîte d'engrenages qui transforme une rotation lente en rotation rapide.
+    \item \textbf{Génératrice} : machine électrique qui transforme la rotation de l'arbre en électricité.
+    \item \textbf{Réseau électrique} : les câbles qui transportent l'électricité jusqu'aux maisons et usines, à une fréquence imposée ($60\text{ Hz}$ dans ce projet).
+\end{itemize}
+
+\section{Pourquoi le vent seul ne suffit pas : le besoin de contrôle}
+Si le vent soufflait toujours à la même vitesse, l'éolienne serait très simple. Mais dans la réalité, le vent varie sans cesse :
+\begin{itemize}
+    \item s'il est trop faible ($< 3\text{ m/s}$), l'éolienne ne démarre pas ;
+    \item s'il est modéré ($3\text{ à }11{,}4\text{ m/s}$), on cherche à capter le \textbf{maximum} d'énergie possible ;
+    \item s'il devient très fort ($> 11{,}4\text{ m/s}$, et surtout lors de rafales), l'éolienne reçoit trop d'énergie : sans régulation, elle tournerait trop vite et casserait.
+\end{itemize}
+C'est tout l'enjeu de notre projet : comprendre comment \textbf{réguler} la génératrice et les pales pour obtenir exactement $5\text{ MW}$ propres et sûrs.
+
+\section{Lien avec le projet NREL 5 MW + DFIG}
+Dans ce projet, on étudie une éolienne offshore de référence appelée \textbf{NREL 5 MW} (définie par le laboratoire américain NREL en 2009 dans le rapport \texttt{NREL/TP-500-38060}). Ses dimensions sont gigantesques : $126\text{ m}$ de diamètre de rotor, mât de $90\text{ m}$, puissance électrique nette de $5\,000\,000\text{ W}$ ($5\text{ MW}$). Les paramètres de base sont enregistrés dans le fichier \texttt{nrel5mw\_dfig\_pitch\_config\_corrected.m}.
+
+\section{Autoévaluation et exercice corrigé}
+\textbf{Questions de compréhension :}
+\begin{enumerate}
+    \item Quelle est la différence entre une \textit{pale}, le \textit{moyeu} et le \textit{rotor} ?
+    \item Que se passerait-il si le vent passait brusquement de $11\text{ m/s}$ à $15\text{ m/s}$ sans aucun système de contrôle ?
+\end{enumerate}
+
+\exemple{Exercice 1.1 --- Ordre de grandeur de la taille et de la puissance}{%
+Une maison moyenne consomme environ $1\text{ kW}$ ($1\,000\text{ W}$) en puissance moyenne continue. Combien de maisons notre éolienne de $5\text{ MW}$ ($5\,000\,000\text{ W}$) peut-elle alimenter à puissance nominale ?
+\par\smallskip
+\textbf{Correction :} $\frac{5\,000\,000\text{ W}}{1\,000\text{ W/maison}} = \mathbf{5\,000\text{ maisons}}$.}

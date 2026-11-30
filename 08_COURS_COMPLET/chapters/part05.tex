@@ -1,0 +1,57 @@
+\chapter{Couplage entre la turbine NREL 5 MW et la DFIG}
+
+\section{Comment les trois domaines physiques dialoguent en temps réel}
+Dans une simulation dynamique couplée, l'éolienne fonctionne comme une boucle fermée continue entre trois physiques :
+\begin{enumerate}
+    \item \textbf{Aérodynamique $\to$ Mécanique} : à partir du vent $v(t)$, de la vitesse rotor lente $\Omega_{\text{rot}} = \Omega_g / 97$ et de l'angle de calage $\theta_{\text{act}}(t)$, \texttt{Wind\_and\_Aerodynamics} évalue $\lambda$, interpole $C_p(\lambda,\theta)$ et délivre le couple moteur $T_{\text{aero,LSS}}$.
+    \item \textbf{Mécanique $\leftrightarrow$ DFIG} : \texttt{Mechanical\_Drivetrain} ramène ce couple à l'arbre rapide ($T_{\text{aero,LSS}}/97$), applique le limiteur \texttt{TorqueLimiter}, ajoute le couple résistant $T_{\text{em}}(t) < 0$ renvoyé par la DFIG et intègre $\dot{\Omega}_g = (T_{\text{drive,HSS}} + T_{\text{em}})/J_{\text{eq}}$. En retour, $\Omega_g(t)$ entre dans la DFIG pour calculer la pulsation de glissement $\omega_{\text{slip}} = \omega_s - p \Omega_g$.
+    \item \textbf{Contrôleurs $\to$ Actionneurs} : le contrôleur de couple DFIG ajuste $(v_{dr}, v_{qr})$ pour moduler $T_{\text{em}}$ (en Zone 2, puis se coordonne via $w(\theta)$ en Zone 3), tandis que le contrôleur pitch pilote $\theta_{\text{act}}$ (en Zone 3).
+\end{enumerate}
+
+\section{Bilan énergétique global et vérification statique}
+En régime permanent ($\dot{\Omega}_g = 0$ et $\dot{\psi}_{dq} = 0$), la puissance mécanique entrante doit égaler exactement la puissance électrique exportée augmentée des pertes Joule :
+\begin{equation}
+    P_{\text{méca}} = T_{\text{drive,HSS}}\Omega_g = -(T_{\text{em}}\Omega_g) = P_{\text{export}} + P_{\text{cu},s} + P_{\text{cu},r}
+\end{equation}
+Ce bilan est vérifié numériquement dans les JSON d'audit à $1{,}66\times 10^{-7}\text{ W}$ en Phase 5.5 ($t = 5{,}0\text{ s}$) et à $< 4\times 10^{-9}\text{ W}$ de résidu instantané dans les métriques de \texttt{phase55b2\_tuning\_t7\_results.json}.
+
+\section{Ce qui est réellement couplé, algébrique, simplifié ou déconnecté}
+Il est capital de ne pas confondre un modèle idéal complet avec ce qui est effectivement codé dans les fichiers \texttt{.slx} :
+
+\begin{table}[H]
+\centering
+\caption{Statut réel de chaque couplage physique dans les modèles intégrés Simulink T7 et T8.}
+\label{tab:coupling_status}
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+\textbf{Sous-système / Liaison} & \textbf{Statut réel} & \textbf{Implémentation exacte dans le projet} \\
+\midrule
+Aérodynamique $C_p(\lambda,\theta)$ & \textbf{Algébrique} & Table 2D quasi-statique sans décrochage dynamique ni sillage instationnaire. \\
+Arbre LSS/HSS ($J_{\text{eq}}$) & \textbf{Couplé (1 ODE)} & 1 masse rigide ($f_v = 0$) ; pas de mode de torsion à $\sim 1{,}7\text{ Hz}$. \\
+Machine DFIG $d$-$q$ & \textbf{Couplé (4 ODE)} & 4 flux intégrés ; $i_{dq}$ et $T_{\text{em}}$ calculés algébriquement sans saturation magnétique. \\
+Loi de tension rotor $(v_{dr},v_{qr})$ & \textbf{Simplifiée} & Loi Jacobienne linéaire statique autour du point nominal (sans boucles internes de courant PI rotoriques $i_{dr}, i_{qr}$). \\
+Bus DC et convertisseur GSC & \textbf{Déconnectés / idéalisés} & Aucun condensateur $C_{\text{dc}}$, aucune dynamique $V_{\text{dc}}$, pas de filtre LCL ni crowbar LVRT. \\
+Prévisualisation vent T8 & \textbf{Idéalisée} & Lecture directe du profil analytique futur $v_{\text{ramp}}(t+\tau)$ sans capteur LiDAR ni turbulence 3D. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Pourquoi NREL/TP-500-38060 ne suffit pas à fixer les paramètres DFIG}
+La documentation de référence Jonkman (2009) définit intégralement la géométrie des pales, les masses, les inerties ($J_{\text{rotor}}, J_{\text{gen}}$), le rapport $N=97$ et une génératrice générique modélisée par un simple rendement constant $\eta_{\text{gen}} = 94{,}4\%$ et une pente couple-vitesse. \textbf{Elle ne spécifie ni machine DFIG, ni tension statorique $690\text{ V}$, ni résistances $R_s, R_r$, ni inductances $L_{ls}, L_{lr}, L_m$.} Les paramètres électriques de la DFIG du projet relèvent donc légitimement du \textbf{modèle équivalent 6 MVA / 690 V / 60 Hz} dimensionné en Phase 25 — et doivent toujours être présentés comme tels devant un jury.
+
+\section{Schémas d'architecture : modèle réel vs architecture cible}
+Les Figures~\ref{fig:real_arch} et \ref{fig:missing_links} montrent respectivement l'architecture réellement exécutée dans \texttt{nrel5mw\_dfig\_pitch\_t7.slx} / \texttt{t8\_preview.slx} et les briques manquantes identifiées pour une validation industrielle complète.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_real_architecture.pdf}
+\caption{Architecture réelle implémentée dans Simulink (\texttt{build\_nrel5mw\_dfig\_pitch\_corrected.m}) : 6 sous-systèmes, 9 intégrateurs continus explicites et réseau idéalisé.}
+\label{fig:real_arch}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_missing_links.pdf}
+\caption{Architecture étendue cible mettant en évidence (pointillés cuivre) les composants absents du modèle actuel et les étapes de validation requises en Phase 56.}
+\label{fig:missing_links}
+\end{figure}

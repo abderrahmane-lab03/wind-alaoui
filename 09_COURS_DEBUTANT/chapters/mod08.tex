@@ -1,0 +1,41 @@
+\chapter[Commande pitch, PI et survitesse]{Comprendre la commande pitch, la régulation PI et la survitesse}
+
+\section{Le problème concret : comment garder une vitesse stable sans capteur parfait ?}
+Quand le vent change, l'éolienne accélère ou ralentit. Or nous voulons garder $\Omega_g$ autour de $\Omega_{\text{ref}} = 122{,}91\text{ rad/s}$ ($1\,173{,}7\text{ tr/min}$) et empêcher la turbine de s'emballer lors des rafales. Comment automatiser cette surveillance ?
+
+\analogie{Le régulateur de vitesse d'une voiture}{%
+Sur autoroute, un régulateur de vitesse compare en permanence votre vitesse réelle à $130\text{ km/h}$ :
+\begin{itemize}
+    \item \textbf{Action Proportionnelle (P)} : plus l'écart est grand, plus on appuie fort sur la pédale (ou sur le frein).
+    \item \textbf{Action Intégrale (I)} : si une petite erreur persiste en montée, on ajuste progressivement jusqu'à tomber pile sur $130\text{ km/h}$ (zéro erreur statique).
+    \item \textbf{Action Dérivée (D)} : si la vitesse monte brutalement, on réagit tout de suite à la \textit{vitesse de montée} sans attendre que l'écart soit énorme.
+\end{itemize}}
+
+\section{Régulation en Zone 2 : le contrôleur PI sur le couple DFIG}
+En Zone 2 ($\theta = 0^\circ$), c'est le couple électromagnétique de la DFIG ($T_{\text{em}}$) qui régule la vitesse. Le contrôleur calcule l'erreur $e_\omega = \Omega_g - \Omega_{\text{ref}}$ et commande :
+\[
+    T_{\text{em,raw}} = T_{\text{base}} - K_p e_\omega - K_i \int e_\omega\,\mathrm{d}t
+\]
+avec $K_p = 5\,027{,}22$ et $K_i = 14\,274{,}82$ (\texttt{nrel5mw\_dfig\_config\_pi.m}). Le signe « $-$ » assure que si la vitesse dépasse la consigne ($e_\omega > 0$), $T_{\text{em}}$ devient plus négatif, donc freine davantage. La Figure~\ref{fig:m8_zone2} montre le résultat réel du projet : avec le correcteur PI (Phase 5.5b), le petit écart permanent du correcteur P seul disparaît !
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{figures/chart5_zone2_p_vs_pi.png}
+\caption{Suppression de l'erreur permanente (statisme) en Zone 2 grâce à l'ajout du terme intégral (Phase 5.5b vs Phase 5.5).}
+\label{fig:m8_zone2}
+\end{figure}
+
+\section{Régulation en Zone 3 : le calage des pales (Pitch) et ses limites}
+Au-dessus de $11{,}4\text{ m/s}$, le couple de la génératrice ne suffit plus : il faut pivoter les pales ($\theta > 0^\circ$). Mais une pale pèse près de $18\text{ tonnes}$ ! Son moteur (actionneur pitch) ne peut ni bouger instantanément ($\tau_p = 0{,}10\text{ s}$), ni tourner à plus de $\mathbf{\pm 8{,}0^\circ/\text{s}}$, et reste borné entre $0^\circ$ et $90^\circ$.
+Dans le candidat \texttt{T7} (\texttt{nrel5mw\_dfig\_pitch\_config\_t7.m}), le contrôleur est un \textbf{PID} dont les gains diminuent quand la pale est déjà très ouverte ($G_K(\theta) = \frac{1}{1 + \theta / 6{,}3023^\circ}$) pour éviter les oscillations, avec un filtre à $f_c = 0{,}40\text{ Hz}$ sur la mesure de vitesse.
+
+\section{Pourquoi une survitesse apparaît-elle quand même ?}
+Lors d'une rafale rapide (scénario S4 : $11{,}4 \to 15{,}0\text{ m/s}$ en $3{,}6\text{ s}$), on observe une survitesse de $+6{,}2842\%$ avec \texttt{T7}. Contrairement à ce qu'on pourrait croire, les pales n'atteignent même pas leur vitesse maximale ($3{,}62^\circ/\text{s} < 8^\circ/\text{s}$). La survitesse vient simplement du \textbf{retard causal} : un régulateur classique doit attendre de mesurer l'erreur filtrée avant d'ouvrir les pales.
+
+\section{Autoévaluation et exercice corrigé}
+\textbf{Questions :} (1) Quel est le rôle du terme intégral (I) en Zone 2 ? (2) En \texttt{T7} sur S4, l'actionneur pitch sature-t-il à $8^\circ/\text{s}$ ?
+
+\exemple{Exercice 8.1 --- Calcul du facteur d'ordonnancement de gain $G_K(\theta)$}{%
+Calculez $G_K(\theta) = \frac{1}{1 + \theta / 6{,}3023^\circ}$ lorsque $\theta = 0^\circ$, puis lorsque $\theta = 10{,}53^\circ$ (angle d'équilibre à $15\text{ m/s}$).
+\par\smallskip
+\textbf{Correction :} À $\theta = 0^\circ$, $G_K = 1{,}000$. À $\theta = 10{,}53^\circ$, $G_K = \frac{1}{1 + 10{,}53/6{,}3023} = \mathbf{0{,}3744}$ : les gains sont réduits d'un facteur $2{,}67$ car les pales deviennent très sensibles à fort calage.}

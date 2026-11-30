@@ -1,0 +1,105 @@
+\chapter{Comprendre les simulations et les résultats}
+
+\section{Logique de la campagne : de la Zone 2 (PI) aux candidats T0 $\to$ T8}
+Le projet a progressé par itérations successives pour corriger les défauts physiques ou dynamiques révélés à chaque phase :
+\begin{enumerate}
+    \item \textbf{Phase 5.5 vs 5.5b (Zone 2, $\theta = 0^\circ$, $J_{\text{eq}} = 546{,}44\text{ kg}\cdot\text{m}^2$)} : un correcteur proportionnel seul (5.5) laissait un statisme de $-0{,}296\text{ rad/s}$ ($-0{,}241\%$) à $v = 10{,}6\text{ m/s}$. L'ajout du terme intégral et de l'anti-windup (5.5b) réduit l'erreur à $-0{,}011\%$ à $t=5\text{ s}$ (Figure~\ref{fig:zone2_p_pi}).
+    \item \textbf{Phase 5.5b2 $\to$ 5.5b2-R (Zone 3)} : rétablissement de l'inertie complète du rotor ($4\,653{,}49\text{ kg}\cdot\text{m}^2$), adoption de \texttt{ROSCO\_extended} et relèvement du plafond \texttt{TorqueLimiter} à $6{,}4337\text{ MW}$ ($+25\%$).
+    \item \textbf{Candidats T1 à T7 (régulation causale)} : relèvement du gain $K_{p0}$ ($1{,}0787 \to 2{,}95$), augmentation de $f_c$ ($0{,}25 \to 0{,}40\text{ Hz}$), ajout d'une garde de freinage si $\theta < 3^\circ$ et introduction du terme dérivé filtré $K_{d0} = 1{,}1738$ en \textbf{T7}, abaissant la survitesse S4 de $+17{,}79\%$ (pré-R) et $+11{,}52\%$ (base R) jusqu'à $\mathbf{+6{,}2842\%}$ (Figure~\ref{fig:prog_t0_t8}).
+    \item \textbf{Candidat T8 (feedforward exploratoire)} : ajout d'une anticipation idéale $\theta_{\text{ff}}(v(t+\tau))$ par-dessus T7, ramenant le pic S4 à $\mathbf{+0{,}1131\%}$ pour $\tau = 0{,}2\text{ s}$.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\textwidth]{figures/chart5_zone2_p_vs_pi.png}
+\caption{Validation Zone 2 : suppression du statisme de vitesse entre Phase 5.5 (P seul) et Phase 5.5b (PI anti-windup) sur l'échelon $10{,}6 \to 11{,}5\text{ m/s}$.}
+\label{fig:zone2_p_pi}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/chart4_progression_t0_t8.png}
+\caption{Évolution de la survitesse maximale sur la rampe critique S4 ($11{,}4 \to 15{,}0\text{ m/s}$ à $1\text{ m/s}^2$) à travers toute la campagne d'ingénierie, de 55b2 pré-R jusqu'à T7 et T8.}
+\label{fig:prog_t0_t8}
+\end{figure}
+
+\section{Protocole des scénarios S1–S5 et rectification S1/S2}
+Le script \texttt{run\_phase55b2\_tuning\_candidate.m} exécute 6 scénarios déterministes :
+\begin{table}[H]
+\centering
+\caption{Scénarios réellement simulés et performances du candidat causal T7 (sources : \texttt{phase55b2\_tuning\_t7\_results.json} et \texttt{run\_phase55b2\_tuning\_candidate.m}).}
+\label{tab:t7_scenarios}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+\textbf{Cas} & \textbf{Profil réel simulé} & $\omega_{\max}$ [rad/s] & \textbf{Survitesse} & $|\dot{\theta}|_{\max}$ [$^\circ$/s] & $\theta_{\text{ss}}$ [$^\circ$] & $E_{\text{clip}}$ [MJ] \\
+\midrule
+\textbf{S1} & $10{,}6\text{ m/s}$ constant & $123{,}1114$ & $+0{,}1642\%$ & $1{,}5769$ & $0{,}0238$ & $0{,}0000$ \\
+\textbf{S2} & Échelon $11{,}4 \to 12{,}0\text{ m/s}$ & $123{,}4749$ & $+0{,}4599\%$ & $2{,}7609$ & $1{,}4984$ & $0{,}0000$ \\
+\textbf{S3} & Échelon $11{,}4 \to 15{,}0\text{ m/s}$ & $130{,}6590$ & $+6{,}3050\%$ & $4{,}1785$ & $10{,}5300$ & $6{,}8613$ \\
+\textbf{S4} & Rampe $11{,}4 \to 15{,}0\text{ m/s}$ ($1\text{ m/s}^2$) & $\mathbf{130{,}6334}$ & $\mathbf{+6{,}2842\%}$ & $\mathbf{3{,}6179}$ & $10{,}5303$ & $\mathbf{0{,}8555}$ \\
+\textbf{S4b} & Rampe douce $11{,}4 \to 15{,}0$ ($0{,}5\text{ m/s}^2$) & $129{,}0814$ & $+5{,}0215\%$ & $3{,}3926$ & $10{,}5297$ & $0{,}0000$ \\
+\textbf{S5} & Échelon brutal $9{,}0 \to 15{,}0\text{ m/s}$ & $130{,}7362$ & $+6{,}3678\%$ & $8{,}0000$ & $10{,}5307$ & $4{,}5709$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\alerte{Anomalie documentaire identifiée dans \texttt{phase55b2\_t9\_results\_table.csv}}{%
+Le fichier CSV synthétique \texttt{t9\_results\_table.csv} imprime à tort les intitulés \textit{« 11.4 m/s constant »} pour S1 et \textit{« 11.4 -> 13.0 m/s »} pour S2. La lecture directe de \texttt{run\_phase55b2\_tuning\_candidate.m} et des résultats JSON confirme que les simulations exécutées étaient réellement $10{,}6\text{ m/s}$ (S1, $P_{\text{export}} = 4{,}134\text{ MW}$) et $11{,}4 \to 12{,}0\text{ m/s}$ (S2, $\theta_{\text{ss}} = 1{,}4984^\circ$).}
+
+\section{Analyse détaillée du scénario S4 : T7 causal vs T8 feedforward}
+Le scénario S4 démarre en régime stationnaire à $v = 11{,}4\text{ m/s}$ ($\Omega_{\text{ref}} = 122{,}9096\text{ rad/s}$, $\theta = 0^\circ$), puis applique une rampe linéaire de $11{,}4$ à $15{,}0\text{ m/s}$ entre $t = 3{,}0\text{ s}$ et $t = 6{,}6\text{ s}$ (pente $1{,}0\text{ m/s}^2$).
+
+\begin{table}[H]
+\centering
+\caption{Comparaison vérifiée entre T7 causal et T8 anticipatif ($\tau = 0{,}2\text{ s}$) sur la rampe S4 (\texttt{phase55b2\_t7\_timeseries\_s4.csv} et \texttt{phase55b2\_t8\_timeseries\_tau02.csv}).}
+\label{tab:t7_vs_t8_verified}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\textbf{Indicateur mesuré sur S4} & \textbf{T7 (Causal PID)} & \textbf{T8 (Feedforward idéal, $\tau = 0{,}2\text{ s}$)} \\
+\midrule
+Vitesse maximale $\omega_{\max}$ & $130{,}6334\text{ rad/s}$ ($t = 7{,}619\text{ s}$) & $123{,}0486\text{ rad/s}$ ($t = 8{,}046\text{ s}$) \\
+Survitesse maximale & $\mathbf{+6{,}2842\%}$ & $\mathbf{+0{,}1131\%}$ \\
+Vitesse maximale de variation du pitch $|\dot{\theta}|_{\max}$ & $\mathbf{3{,}6179^\circ/\text{s}}$ ($< 8^\circ/\text{s}$) & $\mathbf{6{,}7310^\circ/\text{s}}$ ($< 8^\circ/\text{s}$) \\
+Puissance aérodynamique pic $P_{\text{aero,max}}$ & $7{,}0358\text{ MW}$ & $5{,}2811\text{ MW}$ \\
+Énergie de clipping $E_{\text{clip}}$ & $\mathbf{0{,}8555\text{ MJ}}$ (durée $2{,}228\text{ s}$) & $\mathbf{0\text{ MJ}}$ ($0{,}0000\text{ MJ}$) \\
+Colonnes CSV archivées sur disque & 14 col. (avec $P_{\text{export}}$) & 9 col. ($\tau=0{,}2\text{ s}$, sans $P_{\text{export}}$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/chart7_t7_s4_analysis.png}
+\caption{Diagnostic causal de T7 sur S4 : vitesse $\Omega_g$, angle et vitesse pitch (aucune saturation à $\pm 8^\circ/\text{s}$) et zone hachurée représentant l'intégrale algébrique $E_{\text{clip}} = 0{,}8555\text{ MJ}$.}
+\label{fig:t7_s4}
+\end{figure}
+
+\subsection{Signification exacte de l'énergie de clipping $E_{\text{clip}}$ vs $\Delta E_c$}
+L'audit du rapport final (p.~17--18) et du CSV \texttt{phase55b2\_t7\_timeseries\_s4.csv} permet de lever toute ambiguïté physique sur $E_{\text{clip}}$ :
+\begin{itemize}
+    \item \textbf{Définition mathématique stricte} :
+    \[
+        E_{\text{clip}} = \int \max\big(0,\ P_{\text{aero}}(t) - P_{\text{mech}}(t)\big)\,\mathrm{d}t = \mathbf{0{,}8555\text{ MJ}}
+    \]
+    sur l'intervalle $[4{,}079\text{ s} ; 6{,}306\text{ s}]$ ($2{,}228\text{ s}$), où $P_{\text{aero}}$ atteint $7{,}0358\text{ MW}$ tandis que \texttt{TorqueLimiter} bride $P_{\text{mech}}$ à $6{,}4337\text{ MW}$.
+    \item \textbf{Pourquoi ce n'est NI de l'énergie cinétique, NI de la chaleur dissipée} : l'énergie cinétique réellement stockée dans l'inertie équivalente entre $t = 5{,}0\text{ s}$ et le pic $t_{\text{peak}} = 7{,}619\text{ s}$ vaut $\Delta E_c = \frac{1}{2}J_{\text{eq}}(\Omega_{\text{peak}}^2 - \Omega(5)^2) = \mathbf{4{,}1433\text{ MJ}}$, égale au travail net des couples $W_{\text{net}} = \int (P_{\text{mech}} - P_{\text{em}})\,\mathrm{d}t$ à $\mathbf{0{,}020\text{ J}}$ près ! $E_{\text{clip}}$ est donc purement un \textbf{indicateur algébrique de saturation de consigne} dans le bloc \texttt{TorqueLimiter}.
+\end{itemize}
+
+\subsection{Rôle du paramètre $\tau = 0{,}2\text{ s}$ et hypothèse idéale $v(t+\tau)$ en T8}
+En T8, la loi 2-DOF ajoute au feedback T7 une commande anticipative $\theta_{\text{ff}}(v_{\text{ramp}}(t+\tau))$. Le balayage de $\tau \in [0 ; 2{,}0]\text{ s}$ (Figure~\ref{fig:t8_sens}) révèle un \textbf{optimum net à $\tau = 0{,}2\text{ s}$} ($+0{,}1131\%$) : cette avance courte compense exactement la constante de temps de l'actionneur ($\tau_p = 0{,}10\text{ s}$) et le retard mécanique sans ouvrir les pales avant l'arrivée du front de vent à $t = 3{,}0\text{ s}$. Au contraire, pour $\tau = 1{,}2\text{ s}$, les pales s'ouvrent dès $t = 1{,}8\text{ s}$ alors que le vent vaut encore $11{,}4\text{ m/s}$, créant un creux de sous-vitesse ($-1{,}21\%$).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/chart8_t7_vs_t8_common.png}
+\caption{Comparaison directe T7 vs T8 ($\tau \in \{0{,}0;\ 0{,}2;\ 1{,}2\}\text{ s}$) sur les grandeurs CSV communes uniquement (vent S4 déterministe ; $P_{\text{export}}$ et grandeurs DFIG absents des CSV T8).}
+\label{fig:t7_t8_common}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{figures/chart9_t8_sensitivity.png}
+\caption{Sensibilité de T8 à l'horizon d'avance $\tau_{\text{lead}}$ (optimum à $0{,}2\text{ s}$) et à l'erreur de datation $\Delta t$ autour de $\tau_{\text{nom}} = 1{,}2\text{ s}$ (source : \texttt{phase55b2\_t8\_feasibility\_results.json}).}
+\label{fig:t8_sens}
+\end{figure}
+
+\textbf{Ce que T8 démontre — et ce qu'il ne démontre pas :} T8 prouve le potentiel théorique du pré-actionnement lorsque la trajectoire de vent futur $v(t+\tau)$ est connue de manière analytique, exacte et sans bruit. \textbf{Il ne démontre pas} qu'un LiDAR réel sur éolienne offshore obtiendrait $+0{,}11\%$, car un LiDAR réel subit la turbulence 3D, le moyennage optique du faisceau, la décorrélation de Taylor et le bruit d'estimation.

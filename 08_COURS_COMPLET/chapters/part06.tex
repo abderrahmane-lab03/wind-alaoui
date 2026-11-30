@@ -1,0 +1,84 @@
+\chapter{Comprendre le code Python et MATLAB/Simulink}
+
+\section{Chaîne logicielle MATLAB $\to$ Simulink}
+Une force majeure du projet est qu'aucun modèle \texttt{.slx} n'a été dessiné manuellement à l'aveugle : les modèles Simulink sont \textbf{construits programmatiquement} par des scripts \texttt{.m} de configuration et de génération. Le solveur configuré est systématiquement \textbf{\texttt{ode4} (Runge-Kutta d'ordre 4 à pas fixe $\Delta t = 1{,}0\text{ ms}$)}, sans aucun bloc boîte noire Simscape.
+
+\subsection{Scripts de configuration (\texttt{.m})}
+\begin{itemize}
+    \item \texttt{nrel5mw\_dfig\_config\_pi.m} (Phase 55B.1) : charge \texttt{Cp\_NREL5MW\_WT\_Perf\_corrected.csv}, définit $J_{\text{eq}} = 546{,}436757\text{ kg}\cdot\text{m}^2$ (moyeu seul), $P_{\text{limit}} = 5{,}146946\text{ MW}$, les paramètres DFIG 6 MVA, les gains PI ($K_p = 5\,027{,}22$, $K_i = 14\,274{,}82$) et la loi Jacobienne $(v_{dr}, v_{qr})$.
+    \item \texttt{nrel5mw\_dfig\_pitch\_config\_corrected.m} (Phase 55B.2-R) : bascule sur \texttt{Cp\_NREL5MW\_ROSCO\_extended.csv}, rétablit $J_{\text{rotor}} = 38\,759\,228\text{ kg}\cdot\text{m}^2 \Rightarrow J_{\text{eq}} = 4\,653{,}494042\text{ kg}\cdot\text{m}^2$, relève le plafond protecteur à $P_{\text{limit}} = 1{,}25 \times 5{,}1469 = 6{,}4337\text{ MW}$ et ajoute les paramètres du contrôleur pitch ($f_c = 0{,}25\text{ Hz}$, $\theta_k = 6{,}3023^\circ$, $\tau_p = 0{,}10\text{ s}$, $\pm 8^\circ/\text{s}$).
+    \item \texttt{nrel5mw\_dfig\_pitch\_config\_t7.m} : hérite de T5 et fixe les gains finaux de T7 : $K_{p0} = 2{,}95$, $K_{i0} = 0{,}55$, $K_{d0} = 1{,}173768$ ($T_d = \tau_f$) et $f_c = 0{,}40\text{ Hz}$ ($\tau_f = 0{,}397887\text{ s}$).
+\end{itemize}
+
+\subsection{Analyse commentée des blocs clés dans \texttt{build\_nrel5mw\_dfig\_pitch\_corrected.m}}
+
+\paragraph{1. Limiteur de couple mécanique (\texttt{TorqueLimiter}, lignes 254--262) :}
+\begin{verbatim}
+N = 97.0;
+T_aero_hss = T_aero_lss / N;          % Conversion LSS -> HSS
+omega_safe = max(abs(omega_g), 0.1);  % Garde anti-division par zéro
+T_cap = P_limit / omega_safe;         % Couple max admissible à P_limit
+T_drive_hss = min(T_aero_hss, T_cap); % Écrêtage si T_aero_hss > T_cap
+P_mech = T_drive_hss * omega_g;       % Puissance transmise à l'arbre
+\end{verbatim}
+\textit{Interprétation :} lorsque $P_{\text{aero}} > P_{\text{limit}}$ ($6{,}4337\text{ MW}$ en T7), \texttt{T\_drive\_hss} est plafonné à \texttt{T\_cap}. La différence $(P_{\text{aero}} - P_{\text{mech}})$ intégrée dans le temps donne exactement l'indicateur $E_{\text{clip}}$.
+
+\paragraph{2. Équations électromagnétiques DFIG (\texttt{CurrentsAndTorque} \& \texttt{FluxDerivsAndPowers}, lignes 319--364) :}
+\begin{verbatim}
+delta = Ls * Lr - Lm^2;
+ids = (Lr * psi(1) - Lm * psi(3)) / delta;
+iqs = (Lr * psi(2) - Lm * psi(4)) / delta;
+Tem = 1.5 * polePairs * (psi(1) * iqs - psi(2) * ids); % < 0 en génératrice
+...
+omega_slip = omega_s - polePairs * omega_g;
+slip = omega_slip / omega_s;
+dpsi_ds = vds - Rs * ids + omega_s * psi(2);
+dpsi_dr = vdr - Rr * idr + omega_slip * psi(4);
+P_export = -(P_stator + P_rotor);
+\end{verbatim}
+
+\paragraph{3. Contrôleur de couple DFIG et coordination Hermite $C^1$ (\texttt{DFIGControlLogic}, lignes 533--567) :}
+\begin{verbatim}
+e_omega = omega_g - omega_ref;
+Tem_raw = T_base - Kp * e_omega - Ki * x_int;
+% Raccordement lisse C1 sur [theta1=0.2°, theta2=1.2°]
+th_bar = (theta_deg - theta1) / (theta2 - theta1);
+w_coord = 3.0 * (th_bar^2) - 2.0 * (th_bar^3);
+Tem_coord = (1.0 - w_coord) * Tem_raw + w_coord * T_base;
+Tem_ref = min(max(Tem_coord, Tem_min), Tem_max);
+dx_int = e_omega - (1.0/(Tt*Ki))*(Tem_ref - Tem_raw); % Tracking AW
+\end{verbatim}
+\textit{Note :} en T3–T7, une garde supplémentaire préserve le freinage si $e_\omega > 0$ et $\theta < 3{,}0^\circ$ en prenant $\min(T_{\text{coord}}, T_{\text{raw}})$.
+
+\paragraph{4. Contrôleur pitch T7 et voie feedforward T8 (\texttt{run\_phase55b2\_t8\_feasibility.m}, lignes 53--90) :}
+En T7, \texttt{PitchControlLogic} intègre $\dot{\Omega}_{\text{gf}} = (\Omega_g - \Omega_{\text{gf}})/\tau_f$, calcule $G_K = 1/(1 + \theta_{\text{act}}/\theta_k)$, applique l'anti-windup DISCON sur $x_{\text{int}}$ et sature $\dot{\theta}$ à $\pm 8^\circ/\text{s}$. En T8, le script pilote \texttt{run\_phase55b2\_t8\_feasibility.m} injecte via Stateflow \texttt{EMChart} l'anticipation idéale :
+\begin{verbatim}
+t_ant = sim_time + tau_lead;
+% Lecture analytique exacte de v_ramp(t + tau_lead) puis interpolation ROSCO
+theta_ff = interp1(v_bp, th_bp, v_ant, 'linear', 'extrap');
+theta_raw = u_p + u_i_sat + u_d + max(theta_ff, 0.0);
+\end{verbatim}
+
+\section{Rôle exact des scripts Python du dossier \texttt{04\_SCRIPTS\_PYTHON/}}
+Contrairement à une idée reçue, les scripts Python du projet ne constituent \textbf{pas} un jumeau dynamique complet de T7/T8 :
+\begin{itemize}
+    \item \texttt{bem\_aerodynamics.py} ($294$ lignes) : solveur aérodynamique stationnaire BEM (\textit{Blade Element Momentum}) à partir de l'archive \texttt{Files(1).zip} (\texttt{NRELOffshrBsline5MW.WTP}) avec pertes de Prandtl en bout de pale et moyeu. Il ne modélise ni le décrochage dynamique ni la boucle contrôleur.
+    \item \texttt{dfig\_dq\_python\_reference.py} ($107$ lignes) : calcule un point d'équilibre statique DFIG en Python (à $575\text{ V}$ et $1\text{ MW}$ dans ce script de référence) et exporte ses résidus en JSON pour vérifier l'algèbre $d$-$q$.
+    \item \texttt{test\_phase55*.py} et \texttt{test\_phase55b2\_t7\_evaluation.py} : scripts d'audit et de vérification automatique qui relisent les fichiers CSV/JSON produits par MATLAB, vérifient la conservation énergétique, la convergence et les seuils contractuels (S1 $\le 1\%$, S2 $\le 2\%$, S3 $\le 7\%$, S4 $\le 3\%$, S5 $\le 7\%$), sans exécuter eux-mêmes la dynamique Simulink T7/T8.
+\end{itemize}
+
+\section{Paramètres numériques : solveur, convergence et exportation}
+Dans \texttt{audit\_temporal\_convergence.m} / \texttt{audit\_convergence\_results.json} (exécuté historiquement sur S3 pré-R à $J_{\text{eq}} = 546{,}44\text{ kg}\cdot\text{m}^2$), trois pas fixes Runge-Kutta 4 ont été comparés :
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Pas fixe $h$} & $\omega_{\max}$ [rad/s] & $\theta_{\max}$ [$^\circ$] & $P_{\text{export,max}}$ [MW] & $E_{\text{export}}$ [MJ] \\
+\midrule
+$1{,}0\text{ ms}$ (référence) & $150{,}529970$ & $11{,}676407$ & $5{,}547513$ & $48{,}444557$ \\
+$0{,}5\text{ ms}$ & $150{,}529965$ & $11{,}676406$ & $5{,}547517$ & $48{,}444562$ \\
+$0{,}2\text{ ms}$ & $150{,}529967$ & $11{,}676406$ & $5{,}547518$ & $48{,}444564$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+L'écart maximal entre $h = 1{,}0\text{ ms}$ et $h = 0{,}2\text{ ms}$ est inférieur à $3{,}3 \times 10^{-6}\text{ rad/s}$ ($< 0{,}000003\%$), démontrant la convergence numérique de \texttt{ode4} à $1\text{ ms}$.
+En revanche, l'audit XML des 16 modèles \texttt{.slx} montre que si 26 blocs \texttt{ToWorkspace} existent bien dans T7 et T8, aucun \texttt{.mat} n'a été sauvegardé sur disque et seuls \textbf{14 colonnes} (T7 S4), \textbf{9 colonnes} (T8 $\tau=0{,}2\text{ s}$) ou \textbf{6 colonnes} (T8 $\tau=0{,}0$ et $1{,}2\text{ s}$) ont été exportées en CSV.

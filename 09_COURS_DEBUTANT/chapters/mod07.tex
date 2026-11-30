@@ -1,0 +1,69 @@
+\chapter[La DFIG, le glissement et les convertisseurs]{Comprendre progressivement la DFIG, le glissement et les convertisseurs}
+
+\section{Le problème concret : comment garder $60\text{ Hz}$ quand le vent change ?}
+Nous avons vu au Module~6 qu'une machine classique branchée au réseau $60\text{ Hz}$ devrait tourner exactement à $1\,200\text{ tr/min}$. Mais le vent change tout le temps ! Comment autoriser la turbine à tourner à vitesse variable (par exemple $1\,173{,}7\text{ tr/min}$ ou $1\,250\text{ tr/min}$) tout en gardant le stator rigoureusement synchronisé à $60\text{ Hz}$ ?
+
+\analogie{Marcher sur un tapis roulant}{%
+Imaginez que vous devez avancer à exactement \textbf{$1\,200\text{ m/min}$} par rapport au sol (le \textbf{réseau à $60\text{ Hz}$}), mais que vous êtes debout sur un tapis roulant (le \textbf{rotor entraîné par le vent}) :
+\begin{itemize}
+    \item Si le tapis avance à \textbf{$1\,173{,}7\text{ m/min}$} (un peu moins vite que $1\,200$), vous devez \textbf{marcher en avant} sur le tapis à \textbf{$+26{,}3\text{ m/min}$} pour que votre vitesse totale soit toujours de $1\,200$.
+    \item Si le tapis accélère à \textbf{$1\,250\text{ m/min}$} (plus vite que $1\,200$), vous devez \textbf{marcher à reculons} à \textbf{$-50\text{ m/min}$} pour rester à $1\,200$.
+\end{itemize}}
+
+\section{Les composants physiques d'une DFIG}
+La \textbf{DFIG} (\textit{Doubly-Fed Induction Generator}, génératrice asynchrone à double alimentation) réalise exactement cette astuce :
+\begin{enumerate}
+    \item \textbf{Le stator} est branché directement au réseau $690\text{ V} / 60\text{ Hz}$.
+    \item \textbf{Le rotor bobiné} contient des bobines (et non un aimant fixe) reliées à l'extérieur par des \textbf{bagues collectrices et balais}.
+    \item \textbf{Les deux convertisseurs (GSC côté réseau + Bus continu DC + RSC côté rotor)} prélèvent ou renvoient une petite fraction d'énergie pour injecter dans le rotor un courant à la \textbf{fréquence d'appoint} $f_r$. Ce courant crée un champ magnétique qui tourne par rapport au rotor et compense exactement l'écart de vitesse mécanique !
+\end{enumerate}
+
+\section{Vitesse synchrone, vitesse du rotor et glissement ($s$)}
+Comparons la vitesse du champ magnétique statorique ($\Omega_s = 1\,200\text{ tr/min} = 125{,}6637\text{ rad/s}$) et la vitesse mécanique réelle du rotor ($\Omega_g$). Leur écart relatif s'appelle le \textbf{glissement}, noté $s$ (sans unité) :
+\begin{equation}
+    s = \frac{\Omega_s - \Omega_g}{\Omega_s}
+\end{equation}
+\begin{itemize}
+    \item $\Omega_s$ : vitesse de synchronisme ($125{,}6637\text{ rad/s}$ dans le projet).
+    \item $\Omega_g$ : vitesse mécanique de l'arbre génératrice ($\text{rad/s}$).
+    \item \textbf{Fréquence électrique nécessaire dans le rotor :} $f_r = s \cdot f_s$.
+\end{itemize}
+
+\exemple{Calcul du glissement au point nominal du projet ($\Omega_g = 122{,}9096\text{ rad/s}$)}{%
+À $1\,173{,}7\text{ tr/min}$, le rotor tourne \textbf{moins vite} que $\Omega_s = 1\,200\text{ tr/min}$ :
+\[
+    s = \frac{125{,}6637 - 122{,}9096}{125{,}6637} = \mathbf{+0{,}021917} \quad (\text{soit } \mathbf{+2{,}192\%})
+\]
+La fréquence du courant injecté au rotor vaut $f_r = 0{,}021917 \times 60 = \mathbf{1{,}315\text{ Hz}}$ !}
+
+\section{Convention de signe et sens du transfert de puissance ($P_s$ et $P_r$)}
+La Figure~\ref{fig:m7_dfig} illustre les deux régimes possibles selon le signe de $s$ :
+\begin{itemize}
+    \item \textbf{Régime hyposynchrone ($s > 0$, $\Omega_g < \Omega_s$)} : comme au point nominal du projet ($1\,173{,}7 < 1\,200\text{ tr/min}$), le stator fournit $5{,}202\text{ MW}$ au réseau ($P_s < 0$ en convention récepteur) et le rotor \textbf{absorbe} $202{,}5\text{ kW}$ depuis le réseau via \texttt{GSC -> Bus DC -> RSC} ($P_r > 0$). L'export net vaut $P_{\text{export}} = -(P_s + P_r) = \mathbf{5{,}000\text{ MW}}$.
+    \item \textbf{Régime hypersynchrone ($s < 0$, $\Omega_g > \Omega_s$)} : lors d'une rafale au-delà de $1\,200\text{ tr/min}$ (par ex. $130{,}63\text{ rad/s}$ en \texttt{T7}, soit $s = -3{,}95\%$), le courant rotorique s'inverse : le rotor \textbf{injecte} lui aussi de la puissance vers le réseau ($P_r < 0$).
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_dfig_principle.pdf}
+\caption{\textbf{Schéma conceptuel} de la DFIG et du changement de sens de la puissance rotorique $P_r$ entre le régime hyposynchrone (point nominal, $s > 0$) et le régime hypersynchrone ($s < 0$).}
+\label{fig:m7_dfig}
+\end{figure}
+
+\section{Aller vers le niveau ingénieur : le repère $d$-$q$ du projet}
+Maintenant que la physique est claire, comment MATLAB/Simulink calcule-t-il ces grandeurs ? En triphasé $(a,b,c)$, les tensions oscillent à $60\text{ Hz}$, ce qui complique la régulation. Les ingénieurs utilisent donc une astuce mathématique (transformations de \textbf{Clarke} et \textbf{Park}) pour se placer dans un repère tournant $(d, q)$ où les sinusoïdes deviennent de simples \textbf{constantes}.
+\begin{itemize}
+    \item Le modèle Simulink intègre \textbf{4 équations différentielles de flux magnétiques} $(\psi_{ds}, \psi_{qs}, \psi_{dr}, \psi_{qr})$ (repère \textbf{SVO} aligné sur la tension statorique : $v_{ds} = 563{,}38\text{ V}, v_{qs} = 0\text{ V}$).
+    \item Le couple électromagnétique vaut $T_{\text{em}} = \frac{3}{2} p (\psi_{ds} i_{qs} - \psi_{qs} i_{ds})$ ($-41\,875{,}87\text{ N}\cdot\text{m}$ au nominal).
+\end{itemize}
+
+\alerte{Origine des paramètres électriques DFIG du projet}{%
+La documentation NREL (\texttt{NREL/TP-500-38060}) ne définit aucune DFIG. Les valeurs $R_s = 0{,}952\text{ m}\Omega$, $R_r = 1{,}428\text{ m}\Omega$, $L_{ls} = 0{,}02105\text{ mH}$, $L_{lr} = 0{,}01684\text{ mH}$ et $L_m = 0{,}63145\text{ mH}$ proviennent du \textbf{modèle équivalent 6 MVA / 690 V} dimensionné en Phase 25 du projet (\texttt{nrel5mw\_dfig\_config\_pi.m}). De plus, dans les \texttt{.slx} du projet, le bus DC et le GSC ne sont pas modélisés en commutation : on suppose $P_{\text{export}} = -(P_s + P_r)$ instantanément.}
+
+\section{Autoévaluation et exercice corrigé}
+\textbf{Questions :} (1) D'où vient le courant qui alimente le rotor en régime hyposynchrone ? (2) Que devient le signe de $s$ et le sens de $P_r$ quand $\Omega_g$ dépasse $1\,200\text{ tr/min}$ ?
+
+\exemple{Exercice 7.1 --- Bilan des puissances à l'équilibre nominal}{%
+Au point nominal ($t = 5\text{ s}$ dans \texttt{phase55\_simulink\_results.json}), on mesure $P_s = -5\,202\,489{,}88\text{ W}$ et $P_r = +202\,489{,}96\text{ W}$. Calculez $P_{\text{export}} = -(P_s + P_r)$ et interprétez le signe de chaque terme.
+\par\smallskip
+\textbf{Correction :} $P_{\text{export}} = -(-5\,202\,489{,}88 + 202\,489{,}96) = \mathbf{4\,999\,999{,}92\text{ W}} \approx \mathbf{5{,}000\text{ MW}}$. Le stator fournit $5{,}202\text{ MW}$ au réseau ; le rotor prélève $0{,}202\text{ MW}$ pour l'excitation à $1{,}315\text{ Hz}$ ; il reste exactement $5{,}000\text{ MW}$ nets pour le réseau.}

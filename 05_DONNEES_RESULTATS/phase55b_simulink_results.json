@@ -1,0 +1,49 @@
+{
+  "status": "SUCCESS",
+  "phase": "55B.1",
+  "controller_type": "PI_closed_loop_speed_regulation_with_antiwindup",
+  "pi_gains": {
+    "Kp_Nm_per_rad_s": 5027.2181618450413,
+    "Ki_Nm_per_rad": 14274.817002769867,
+    "tuning_method": "second_order_analytic_damping_0.9_ts_1.0s",
+    "damping_ratio": 0.9,
+    "natural_frequency_rad_s": 5.111111,
+    "settling_target_s": 1
+  },
+  "torque_limits": {
+    "T_base_Nm": -41875.8744,
+    "T_min_Nm": -47402.9,
+    "T_max_Nm": 0
+  },
+  "scenarios": [
+    "variable_wind_10.6_to_11.5",
+    "subnominal_constant_10.6",
+    "nominal_constant_11.5"
+  ],
+  "startup_metrics": {
+    "time_s": 0,
+    "omega_g_rad_s": 122.90957658394468,
+    "Tem_Nm": -41875.874430505362,
+    "initial_torque_jump_Nm": 3.0505361792165786E-5,
+    "P_export_W": 5.0000004496995937E+6
+  },
+  "subnominal_steady_state": {
+    "wind_speed_m_s": 10.6,
+    "omega_g_rad_s": 122.89614847075197,
+    "speed_error_rad_s": -0.013428113192716751,
+    "speed_error_pct": -0.010925196852781954,
+    "Tem_Nm": -36017.981729853556,
+    "T_drive_Nm": 36022.180219760477,
+    "P_mech_W": 4.4269872085278686E+6,
+    "P_export_W": 4.3159333307506861E+6,
+    "speed_error_integral_rad": -0.38743297866547088
+  },
+  "rated_steady_state": {
+    "wind_speed_m_s": 11.5,
+    "omega_g_rad_s": 122.93849223704244,
+    "speed_error_rad_s": 0.028915653097755012,
+    "P_mech_W": 5.146945995336E+6,
+    "P_export_W": 5.0011233028103421E+6,
+    "Tem_Nm": -41874.995915761283
+  }
+}

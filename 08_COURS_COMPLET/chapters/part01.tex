@@ -1,0 +1,88 @@
+\chapter{Comprendre une éolienne NREL 5 MW}
+
+\section{De l'énergie du vent à l'électricité injectée : la chaîne de conversion}
+Une éolienne est un système de conversion électromécanique en cascade : elle prélève une fraction de l'énergie cinétique d'un flux d'air en mouvement (le vent), la transforme en énergie mécanique de rotation sur un arbre lent, adapte cette vitesse par un multiplicateur mécanique, puis la convertit en énergie électrique synchronisée avec le réseau public à fréquence fixe ($60\text{ Hz}$ dans le modèle étudié).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_chain_conversion.pdf}
+\caption{\textbf{Schéma conceptuel} de la chaîne complète de conversion énergétique de l'éolienne NREL 5 MW couplée à la génératrice DFIG équivalente, montrant les trois niveaux de puissance ($P_a$, $P_{\text{méca}}$, $P_{\text{export}}$) et les points de pertes.}
+\label{fig:chain_conversion}
+\end{figure}
+
+La Figure~\ref{fig:chain_conversion} met en évidence un principe fondamental : la puissance n'est pas identique tout au long de la chaîne. À chaque étage, des contraintes physiques (limite de Betz), des organes de protection (écrêtage de couple ou calage des pales) et des pertes (pertes Joule statoriques et rotoriques) réduisent ou régulent le flux énergétique.
+
+\section{Architecture générale et rôle de chaque composant}
+Dans une éolienne tripale à axe horizontal (\textit{HAWT}, Horizontal Axis Wind Turbine) comme la NREL 5 MW, l'architecture repose sur cinq sous-ensembles mécaniques et électriques :
+\begin{enumerate}
+    \item \textbf{Le rotor (3 pales + moyeu)} : il capte le vent sur un disque de rayon $R = 63{,}0\text{ m}$ (diamètre $126\text{ m}$, surface balayée $A = \pi R^2 = 12\,468{,}98\text{ m}^2$). Les pales ont un profil aérodynamique (\textit{airfoil}) créant une portance qui génère un couple moteur autour de l'axe horizontal. Chaque pale peut pivoter autour de son axe longitudinal grâce au mécanisme de \textbf{calage} (\textit{pitch}, noté $\beta$ ou $\theta$ en degrés).
+    \item \textbf{L'arbre lent (\textit{LSS}, Low-Speed Shaft)} : il relie mécaniquement le moyeu au multiplicateur. Il tourne lentement : à la vitesse nominale du projet, $\Omega_{\text{rot}} = 1{,}267109\text{ rad/s}$, soit $12{,}10\text{ tr/min}$ (rpm). Parce que la vitesse est faible, le couple mécanique à transmettre est gigantesque ($\sim 4{,}06\text{ MN}\cdot\text{m}$ à $5{,}15\text{ MW}$).
+    \item \textbf{Le multiplicateur (\textit{Gearbox})} : il multiplie la vitesse de rotation d'un facteur exact $N = 97{,}0{:}1$ afin d'entraîner une génératrice électrique compacte. En contrepartie, le couple est divisé par $97$ sur l'arbre rapide.
+    \item \textbf{L'arbre rapide (\textit{HSS}, High-Speed Shaft)} : il relie le multiplicateur au rotor de la génératrice. Sa vitesse nominale dans le projet vaut $\Omega_{\text{ref}} = N \cdot \Omega_{\text{rot}} = 122{,}909577\text{ rad/s}$, soit $1\,173{,}7\text{ tr/min}$.
+    \item \textbf{La génératrice DFIG (\textit{Doubly-Fed Induction Generator}) et ses convertisseurs} : le stator est directement raccordé au réseau triphasé $690\text{ V}_{\text{LL,rms}}$ / $60\text{ Hz}$, tandis que le rotor bobiné est alimenté par un convertisseur back-to-back (RSC côté rotor, bus continu DC, GSC côté réseau) dimensionné uniquement pour la puissance de glissement ($\sim 25\text{ à }30\%$ de la puissance nominale).
+\end{enumerate}
+
+\section{Caractéristiques de référence de la turbine NREL 5 MW}
+La turbine NREL 5 MW n'est pas une machine commerciale physique vendue sur catalogue, mais une \textbf{turbine de référence numérique internationale} définie en 2009 par Jason Jonkman et al. au \textit{National Renewable Energy Laboratory} (rapport technique \texttt{NREL/TP-500-38060}). Elle sert de banc d'essai standard pour comparer les algorithmes de commande et les simulateurs aéro-élastiques (comme OpenFAST).
+
+\begin{table}[H]
+\centering\small
+\caption{Caractéristiques mécaniques et aérodynamiques de référence NREL 5 MW implémentées dans le projet (source : \texttt{nrel5mw\_dfig\_pitch\_config\_corrected.m}, \texttt{NREL/TP-500-38060}).}
+\label{tab:nrel_specs}
+\begin{tabularx}{\textwidth}{@{}Xlr@{}}
+\toprule
+\textbf{Grandeur physique} & \textbf{Symbole} & \textbf{Valeur exacte dans le projet} \\
+\midrule
+Puissance électrique nette nominale & $P_{\text{nom}}$ & $5{,}000000\text{ MW}$ ($5{,}0\times 10^6\text{ W}$) \\
+Rayon du rotor / Diamètre & $R$ / $D$ & $63{,}0\text{ m}$ / $126{,}0\text{ m}$ \\
+Surface balayée & $A = \pi R^2$ & $12\,468{,}98\text{ m}^2$ \\
+Masse volumique de l'air & $\rho$ & $1{,}225\text{ kg/m}^3$ \\
+Vitesse de vent démarrage / nominale / coupure & $v_{\text{in}} / v_{\text{rated}} / v_{\text{out}}$ & $3{,}0$ / $11{,}4$ ($11{,}5$ nom.) / $25{,}0\text{ m/s}$ \\
+Rapport de multiplication & $N$ ($\eta_{\text{gb}}$) & $97{,}0{:}1$ ($\eta_{\text{gb}} = 1{,}0$ sans perte) \\
+Vitesse nominale LSS / HSS & $\Omega_{\text{rot,nom}}$ / $\Omega_{g,\text{nom}}$ & $1{,}267109$ / $122{,}909577\text{ rad/s}$ \\
+Inertie génératrice (HSS) & $J_{\text{gen}}$ & $534{,}116\text{ kg}\cdot\text{m}^2$ \\
+Inertie moyeu seul (LSS) & $J_{\text{hub}}$ & $115\,926{,}0\text{ kg}\cdot\text{m}^2$ \\
+Inertie rotor complet (3 pales + moyeu, LSS) & $J_{\text{rotor}}$ & $38\,759\,228{,}0\text{ kg}\cdot\text{m}^2$ \\
+Angle et vitesse limites de pitch & $\theta \in [\theta_{\min},\theta_{\max}]$, $|\dot{\theta}|$ & $[0^\circ,\ 90^\circ]$, $|\dot{\theta}| \le 8{,}0^\circ/\text{s}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Différence entre puissance aérodynamique, mécanique et électrique}
+Il est indispensable, dès la première page d'un mémoire, de distinguer trois puissances qui portent souvent à confusion lors d'une soutenance :
+
+\begin{itemize}
+    \item \textbf{Puissance aérodynamique $P_a$ (ou $P_{\text{aero}}$)} : puissance extraite du vent par les pales. En régime établi sous $v = 11{,}5\text{ m/s}$ ($\theta = 0^\circ$), $P_a$ vaut environ $5{,}147\text{ MW}$ ; mais lors d'une rafale (scénario S4, $11{,}4 \to 15{,}0\text{ m/s}$), $P_a$ monte temporairement jusqu'à $\mathbf{7{,}0358\text{ MW}}$ avant que les pales ne s'ouvrent suffisamment.
+    \item \textbf{Puissance mécanique transmise à l'arbre rapide $P_{\text{méca}}$ (ou $P_{\text{mech}}$)} : dans les modèles Simulink du projet, le bloc \texttt{TorqueLimiter} bride le couple transmis à l'arbre par un plafond de puissance $P_{\text{limit}}$. On a donc $P_{\text{méca}} = T_{\text{drive,HSS}} \cdot \Omega_g \le P_{\text{limit}}$. Lorsque le vent est stationnaire au nominal, $P_{\text{méca}} = P_a$ (car $\eta_{\text{gb}} = 1{,}0$).
+    \item \textbf{Puissance électrique exportée au réseau $P_{\text{export}}$} : c'est la puissance active nette injectée au point de raccordement (\textit{PCC}, Point of Common Coupling) par l'addition algébrique des bornes stator et rotor :
+    \begin{equation}
+        P_{\text{export}} = -(P_{\text{stator}} + P_{\text{rotor}})
+    \end{equation}
+    Le signe négatif provient de la \textbf{convention récepteur} utilisée pour les enroulements de la machine ($P < 0$ lorsqu'une borne fournit de la puissance au réseau).
+\end{itemize}
+
+\section{Pertes énergétiques, rendements et signification exacte des « 5 MW »}
+Que signifie exactement « éolienne de 5 MW » ? Dans le rapport officiel Jonkman (2009) comme dans ce projet, \textbf{5,000 MW désigne la puissance électrique nette délivrée au réseau}. Pour fournir exactement $5{,}000\text{ MW}$ électriques au réseau, la puissance mécanique en amont doit être supérieure afin de compenser les pertes de conversion.
+
+\alerte{Point crucial du projet : deux rendements électriques coexistent}{%
+\begin{enumerate}
+    \item \textbf{Dans le rapport Jonkman (2009)} : la génératrice est modélisée de façon générique avec un rendement constant $\eta_{\text{gen}} = 94{,}4\%$. La puissance mécanique nominale de référence vaut donc $P_{\text{méca,Jonkman}} = \frac{5{,}0\text{ MW}}{0{,}944} = \mathbf{5{,}2966\text{ MW}}$ (représentant $\sim 296{,}6\text{ kW}$ de pertes globales mécaniques/électriques/convertisseurs).
+    \item \textbf{Dans ce projet (Variante B, modèles Phase 5.5 à T8)} : le multiplicateur est supposé sans perte ($\eta_{\text{gb}} = 1{,}0$), le bus DC et les convertisseurs sont idéalisés sans pertes de commutation PWM, et seules les \textbf{pertes Joule explicites} dans les résistances $R_s$ et $R_r$ de la DFIG sont calculées ($P_{\text{cu,tot}} = 146{,}946\text{ kW}$). La puissance mécanique nominale nécessaire vaut alors :
+    \[
+        P_{\text{méca,nom}} = 5\,000\,000 + 146\,946 = \mathbf{5\,146\,946\text{ W}} \approx \mathbf{5{,}1469\text{ MW}}
+    \]
+    soit un rendement électromagnétique explicite $\eta_{\text{élec}} = \frac{5{,}0000}{5{,}146946} = \mathbf{97{,}145\%}$.
+\end{enumerate}}
+
+Par ailleurs, la Figure~\ref{fig:operating_regimes} illustre les deux principaux régimes d'exploitation implémentés :
+\begin{itemize}
+    \item \textbf{Zone 2 ($v < 11{,}4\text{ m/s}$)} : l'angle de calage est maintenu à $\theta = 0^\circ$ pour capter le maximum d'énergie du vent, et la génératrice DFIG régule la vitesse par son couple électromagnétique $T_{\text{em}}$.
+    \item \textbf{Zone 3 ($11{,}4 \le v \le 25{,}0\text{ m/s}$)} : le vent dispose de beaucoup plus de $5\text{ MW}$ ($P_a(\theta=0^\circ)$ dépasserait $10\text{ MW}$ dès $15\text{ m/s}$). On ouvre donc les pales ($\theta > 0^\circ$, mise en drapeau partielle ou \textit{pitch-to-feather}) pour dégrader volontairement $C_p$ et maintenir la puissance électrique exportée constante à $5{,}000\text{ MW}$.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{figures/chart0b_operating_regimes.png}
+\caption{Courbe d'exploitation stationnaire de la turbine NREL 5 MW calculée à partir de la table aérodynamique \texttt{Cp\_NREL5MW\_ROSCO\_extended.csv} : puissance électrique nette $P_{\text{export}}(v)$, puissance disponible sans calage et angle d'équilibre $\theta_{\text{eq}}(v)$ en Zone 3.}
+\label{fig:operating_regimes}
+\end{figure}

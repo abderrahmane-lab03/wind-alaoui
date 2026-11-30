@@ -1,0 +1,49 @@
+\chapter[Principe d'une génératrice électrique]{Comprendre une génératrice électrique sans connaissances préalables}
+
+\section{Le problème concret : comment fabrique-t-on de l'électricité avec une rotation ?}
+Jusqu'ici, nous avons une barre d'acier (l'arbre rapide) qui tourne à $1\,174\text{ tr/min}$. Mais comment transformer ce simple mouvement mécanique en courant électrique capable d'alimenter une ville ?
+
+\analogie{La dynamo de vélo et la vague magnétique}{%
+Si vous passez un aimant devant un fil de cuivre enroulé en bobine, une petite tension apparaît aux bornes du fil. Dès que l'aimant s'arrête, le courant s'arrête : \textbf{c'est la variation du champ magnétique qui crée l'électricité}, exactement comme une vague qui pousse un bouchon.}
+
+\section{Schéma et principe physique : la loi de Faraday}
+Une génératrice électrique comporte toujours deux parties (Figure~\ref{fig:m6_faraday}) :
+\begin{enumerate}
+    \item \textbf{Le rotor} (la partie qui tourne) porte un aimant ou un électro-aimant (pôle Nord / pôle Sud).
+    \item \textbf{Le stator} (la partie fixe autour) porte des bobines de fil de cuivre.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_m6_faraday_generatrice.pdf}
+\caption{Principe universel d'une génératrice : la rotation de l'aimant (rotor) fait passer alternativement un pôle Nord puis un pôle Sud devant la bobine fixe (stator), produisant une tension alternative sinusoïdale à $60\text{ Hz}$.}
+\label{fig:m6_faraday}
+\end{figure}
+
+À chaque fois que le pôle Nord passe devant la bobine, la tension monte dans un sens ($+563{,}4\text{ V}$). Quand le pôle Sud passe un demi-tour plus tard, la tension s'inverse ($-563{,}4\text{ V}$). C'est pourquoi la tension du réseau est \textbf{alternative} (sinusoïdale).
+
+\section{Fréquence ($60\text{ Hz}$) et vitesse synchrone ($\Omega_s$)}
+La \textbf{fréquence} $f_s$ (en \textbf{hertz}, $\text{Hz}$) compte le nombre de cycles complets Nord–Sud par seconde :
+\begin{itemize}
+    \item Sur un réseau à $f_s = \mathbf{60\text{ Hz}}$, il faut $60$ cycles par seconde.
+    \item Avec une seule paire de pôles ($p = 1$, un Nord et un Sud), il faut tourner à $60\text{ tours/s} = 3\,600\text{ tr/min}$.
+    \item Dans notre machine à \textbf{$p = 3$ paires de pôles} ($3$ Nord et $3$ Sud répartis autour du cercle), chaque tour complet produit $3$ cycles électriques ! Il suffit donc de tourner $3$ fois moins vite :
+    \begin{equation}
+        n_s = \frac{60 \cdot f_s}{p} = \frac{60 \times 60}{3} = \mathbf{1\,200\text{ tr/min}} \quad \Longleftrightarrow \quad \Omega_s = \frac{2\pi f_s}{p} = \mathbf{125{,}66\text{ rad/s}}
+    \end{equation}
+\end{itemize}
+On appelle cette vitesse exacte la \textbf{vitesse de synchronisme} ($\Omega_s$).
+
+\section{Pourquoi le courant crée-t-il un frein sur l'arbre ?}
+Dès que le stator envoie du courant vers le réseau électrique, les lois de l'électromagnétisme (force de Laplace / loi de Lenz) créent un couple qui s'oppose au mouvement du rotor. Plus vous tirez de puissance électrique sur la génératrice, plus elle freine fortement l'arbre mécanique : c'est ainsi que l'énergie mécanique est convertie en énergie électrique.
+
+\section{Lien avec notre projet et limite des machines classiques}
+Dans ce projet, le réseau électrique fonctionne à $60\text{ Hz}$ et $690\text{ V}$ (amplitude crête phase-neutre $v_{ds} = 690\sqrt{2/3} = 563{,}38\text{ V}$). Mais voici le piège d'une génératrice synchrone classique branchée en direct : si le vent ralentit l'arbre à $1\,173{,}7\text{ tr/min}$ au lieu de $1\,200\text{ tr/min}$, la fréquence descendrait sous $60\text{ Hz}$, ce qui est strictement interdit par le réseau ! C'est exactement pour résoudre ce problème qu'on utilise la \textbf{DFIG} au Module~7.
+
+\section{Autoévaluation et exercice corrigé}
+\textbf{Questions :} (1) Pourquoi une génératrice produit-elle naturellement une tension alternative ? (2) Quelle serait la vitesse synchrone à $60\text{ Hz}$ si $p = 2$ paires de pôles ?
+
+\exemple{Exercice 6.1 --- Calcul de la vitesse de synchronisme}{%
+Vérifiez la vitesse de synchronisme en $\text{tr/min}$ et en $\text{rad/s}$ de la génératrice du projet ($f_s = 60\text{ Hz}$, $p = 3$), puis calculez la durée d'une période électrique $T = 1 / f_s$.
+\par\smallskip
+\textbf{Correction :} $n_s = \frac{60 \times 60}{3} = \mathbf{1\,200\text{ tr/min}}$, $\Omega_s = 1\,200 \times \frac{2\pi}{60} = \mathbf{125{,}6637\text{ rad/s}}$, et $T = \frac{1}{60} \approx \mathbf{16{,}67\text{ ms}}$.}

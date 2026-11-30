@@ -1,0 +1,97 @@
+\chapter{Aérodynamique des éoliennes}
+
+\section{Énergie cinétique du vent et puissance disponible}
+Considérons un cylindre (ou tube de courant) d'air de section droite $A = \pi R^2$, se déplaçant perpendiculairement au disque du rotor à une vitesse uniforme $v$ (en $\text{m/s}$). Pendant un intervalle de temps $\mathrm{d}t$, le volume d'air traversant le rotor est $\mathrm{d}V = A \cdot v \cdot \mathrm{d}t$. Si $\rho$ désigne la masse volumique de l'air ($\rho = 1{,}225\text{ kg/m}^3$ en atmosphère standard ISA), la masse d'air traversant le rotor par unité de temps (débit massique $\dot{m}$) vaut :
+\begin{equation}
+    \dot{m} = \frac{\mathrm{d}m}{\mathrm{d}t} = \rho A v \quad [\text{kg/s}]
+\end{equation}
+L'énergie cinétique d'une masse d'air $\mathrm{d}m$ animée de la vitesse $v$ est $\mathrm{d}E_c = \frac{1}{2} (\mathrm{d}m) v^2$. En divisant par $\mathrm{d}t$, on obtient la \textbf{puissance cinétique totale disponible dans le vent} non perturbé :
+\begin{equation}
+    P_{\text{vent}} = \frac{\mathrm{d}E_c}{\mathrm{d}t} = \frac{1}{2} \dot{m} v^2 = \frac{1}{2} \rho A v^3 \quad [\text{W}]
+\end{equation}
+
+\paragraph{Signification physique des grandeurs :}
+\begin{itemize}
+    \item \textbf{Dépendance linéaire en $\rho$ et $A$} : doubler la surface balayée $A$ (soit multiplier le rayon $R$ par $\sqrt{2}$) double la puissance disponible. C'est pourquoi les éoliennes offshore atteignent $126\text{ m}$ de diamètre.
+    \item \textbf{Loi cubique en $v^3$} : la puissance du vent est proportionnelle au \textbf{cube} de sa vitesse. Si la vitesse du vent augmente de $+31{,}6\%$ (de $11{,}4$ à $15{,}0\text{ m/s}$, comme dans le scénario S4), la puissance brute du vent est multipliée par $(15{,}0/11{,}4)^3 = \mathbf{2{,}278}$ ($+127{,}8\%$) ! Cette non-linéarité cubique explique pourquoi les rafales sollicitent brutalement la régulation.
+\end{itemize}
+
+\section{Coefficient de puissance $C_p$ et démonstration de la limite de Betz}
+Une éolienne ne peut pas capter $100\%$ de $P_{\text{vent}}$ : si elle arrêtait complètement l'air ($v_2 = 0$ en aval), l'air s'accumulerait devant le rotor et contournerait la turbine sans la traverser. Albert Betz (1920) a démontré la limite physique maximale de captation à l'aide de la théorie unidimensionnelle du disque actuateur :
+\begin{enumerate}
+    \item Soit $v_1 = v$ la vitesse amont, $v_d$ la vitesse au travers du disque du rotor et $v_2$ la vitesse loin en aval. La conservation de la masse donne $\dot{m} = \rho A v_d$.
+    \item Par le théorème de la quantité de mouvement et le théorème de Bernoulli amont/aval, la vitesse au disque vaut la moyenne $v_d = \frac{v_1 + v_2}{2}$. En posant le facteur d'induction axiale $a = \frac{v_1 - v_d}{v_1}$, on a $v_d = v_1(1-a)$ et $v_2 = v_1(1-2a)$.
+    \item La puissance extraite est égale à la perte d'énergie cinétique du flux d'air :
+    \[
+        P_a = \frac{1}{2}\dot{m}(v_1^2 - v_2^2) = \frac{1}{2}\rho A v_1 (1-a) \cdot v_1^2 \big[1 - (1-2a)^2\big] = \frac{1}{2}\rho A v_1^3 \cdot \underbrace{4a(1-a)^2}_{C_p(a)}
+    \]
+    \item En annulant la dérivée $\frac{\mathrm{d}}{\mathrm{d}a}\big[4a(1-a)^2\big] = 4(1-a)(1-3a) = 0$, on obtient l'optimum physique $a_{\text{opt}} = \frac{1}{3}$, ce qui donne :
+    \begin{equation}
+        C_{p,\text{Betz}} = 4\cdot\frac{1}{3}\cdot\left(1-\frac{1}{3}\right)^2 = \frac{16}{27} \approx \mathbf{0{,}59259} \quad (59{,}26\%)
+    \end{equation}
+\end{enumerate}
+
+Aucune éolienne réelle à axe horizontal ne peut dépasser $59{,}26\%$. En pratique, les pertes en bout de pale (tourbillons marginaux), la traînée des profils et la rotation du sillage limitent $C_{p,\max}$ autour de $0{,}46$ à $0{,}49$.
+
+\section{Rapport de vitesse en bout de pale ($\lambda$) et calage ($\beta$ / $\theta$)}
+La puissance aérodynamique réellement extraite s'écrit :
+\begin{equation}
+    P_a = \frac{1}{2} \rho A v^3 C_p(\lambda, \beta) \quad [\text{W}]
+    \label{eq:paero}
+\end{equation}
+où le coefficient de puissance $C_p$ dépend de deux variables adimensionnelles ou angulaires :
+\begin{enumerate}
+    \item \textbf{Le rapport de vitesse spécifique (\textit{Tip-Speed Ratio}, TSR, noté $\lambda$)} : c'est le rapport entre la vitesse linéaire du bout de pale ($\omega_r R$) et la vitesse du vent incident $v$ :
+    \begin{equation}
+        \lambda = \frac{\omega_r R}{v} \quad [\text{sans unité}]
+        \label{eq:tsr}
+    \end{equation}
+    avec $\omega_r$ (noté aussi $\Omega_{\text{rot}}$) la vitesse angulaire du rotor lent en $\text{rad/s}$ et $R = 63{,}0\text{ m}$.
+    \begin{itemize}
+        \item Si $\lambda$ est trop faible (rotor trop lent), une grande partie de l'air passe entre les pales sans interagir et les profils décrochent.
+        \item Si $\lambda$ est trop élevé (rotor trop rapide), les pales forment un mur aérodynamique quasi plein et la traînée dissipe l'énergie.
+    \end{itemize}
+    Il existe donc un $\lambda_{\text{opt}}$ (autour de $7{,}5\text{ à }7{,}7$ pour la NREL 5 MW) maximisant $C_p$.
+    \item \textbf{L'angle de calage des pales (\textit{Pitch angle}, noté $\beta$ dans les tables CSV ou $\theta$ dans les contrôleurs)} : exprimé en degrés ($^\circ$), c'est l'angle de rotation de chaque pale autour de son axe longitudinal. À $\beta = 0^\circ$, la pale capte le maximum de portance. Lorsque $\beta$ augmente positivement (\textit{pitch-to-feather}), l'angle d'incidence local diminue : la portance chute et $C_p(\lambda, \beta)$ baisse rapidement.
+\end{enumerate}
+
+\section{Les deux tables $C_p(\lambda, \beta)$ du projet et leur domaine de validité}
+Une observation essentielle issue de l'audit du dépôt est l'existence de \textbf{deux tables aérodynamiques distinctes} selon les phases de développement (Figure~\ref{fig:cp_tables}) :
+\begin{itemize}
+    \item \textbf{\texttt{Cp\_NREL5MW\_WT\_Perf\_corrected.csv}} ($1\,419$ points) : utilisée en Phase 5.5 et Phase 5.5b (Zone 2 à $\theta = 0^\circ$). Elle couvre $\beta \in [-5^\circ ; +5^\circ]$ avec un maximum $C_{p,\max} = \mathbf{0{,}486800}$ atteint à $\lambda = 7{,}6896$ et $\beta = 0^\circ$. Elle devient inutilisable dès que le vent dépasse $\sim 13\text{ m/s}$ en Zone 3, car l'équilibre stationnaire exige $\theta > 5^\circ$.
+    \item \textbf{\texttt{Cp\_NREL5MW\_ROSCO\_extended.csv}} ($936$ points) : utilisée à partir de la Phase 5.5b2-R et dans tous les candidats \texttt{T1–T8}. Elle couvre $\lambda \in [2{,}0 ; 14{,}5]$ et $\beta \in [-5^\circ ; +30^\circ]$, avec un maximum $C_{p,\max} = \mathbf{0{,}465861}$ à $\lambda = 7{,}50$ et $\beta = 0^\circ$. Le bloc \texttt{DomainGuard} dans Simulink interdit toute extrapolation hors de cette grille.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/chart1_cp_tables.png}
+\caption{Comparaison des deux surfaces $C_p(\lambda, \theta)$ issues des CSV du projet : \texttt{WT\_Perf\_corrected} limitée à $\theta \le +5^\circ$ (gauche) et \texttt{ROSCO\_extended} étendue jusqu'à $+30^\circ$ pour la Zone 3 (droite).}
+\label{fig:cp_tables}
+\end{figure}
+
+\section{Calcul du couple aérodynamique et comportement en rafale}
+Par définition mécanique, la puissance d'un arbre en rotation est le produit du couple par la vitesse angulaire. Le \textbf{couple aérodynamique côté arbre lent (LSS)} vaut donc :
+\begin{equation}
+    T_{\text{aero,LSS}} = \frac{P_a}{\omega_r} = \frac{1}{2}\rho A R v^2 \frac{C_p(\lambda, \beta)}{\lambda} \quad [\text{N}\cdot\text{m}]
+\end{equation}
+Dans le bloc Simulink \texttt{AeroPowerTorque}, une garde numérique évite la division par zéro : $\omega_{\text{rot,safe}} = \max(|\omega_r|, 0{,}01\text{ rad/s})$.
+
+\exemple{Calcul complet au point nominal du projet ($v = 11{,}5\text{ m/s}$, $\theta = 0^\circ$)}{%
+Avec $\Omega_{\text{rot}} = \frac{122{,}909577}{97} = 1{,}267109\text{ rad/s}$, $R = 63{,}0\text{ m}$, $A = 12\,468{,}98\text{ m}^2$ et $\rho = 1{,}225\text{ kg/m}^3$ :
+\begin{enumerate}
+    \item Tip-Speed Ratio : $\lambda = \frac{1{,}267109 \times 63{,}0}{11{,}5} = \mathbf{6{,}94155}$.
+    \item Puissance cinétique brute du vent : $P_{\text{vent}} = \frac{1}{2} \times 1{,}225 \times 12\,468{,}98 \times 11{,}5^3 = \mathbf{11{,}6135\text{ MW}}$.
+    \item À $v = 11{,}5\text{ m/s}$ en Phase 5.5 (table \texttt{WT\_Perf}), l'interpolation bilinéaire donne $C_p(6{,}94155;\ 0^\circ) \approx 0{,}4808$, soit $P_a \approx 5{,}58\text{ MW}$ (bridé à $5{,}1469\text{ MW}$ par \texttt{TorqueLimiter} en Variante B). En Zone 3 avec \texttt{ROSCO\_extended} à $v = 15{,}0\text{ m/s}$ et $\theta_{\text{ss}} = 10{,}53^\circ$, $\lambda = 5{,}3219$, la puissance est maintenue exactement à $P_a = 5{,}1469\text{ MW}$ grâce à la chute de $C_p$ autour de $0{,}20$.
+    \item Couple aérodynamique LSS nominal à $5{,}146946\text{ MW}$ :
+    \[
+        T_{\text{aero,LSS}} = \frac{5\,146\,946}{1{,}267109} = \mathbf{4{,}06196\times 10^6\text{ N}\cdot\text{m}} \quad (\approx 4{,}06\text{ MN}\cdot\text{m}).
+    \]
+\end{enumerate}}
+
+\paragraph{Que se passe-t-il lors d'une augmentation rapide du vent ?}
+Lorsque le vent monte en $3{,}6\text{ s}$ de $11{,}4$ à $15{,}0\text{ m/s}$ (scénario S4), la vitesse du rotor $\omega_r$ ne peut pas augmenter instantanément à cause de l'inertie mécanique :
+\begin{enumerate}
+    \item Au premier instant, $\lambda = \omega_r R / v$ diminue, mais $v^3$ explose ($+127{,}8\%$ sur le potentiel du vent).
+    \item Tant que l'angle de calage $\theta$ reste proche de $0^\circ$, $C_p$ reste élevé ($\sim 0{,}46$) et $P_a$ bondit vers $7{,}04\text{ MW}$ (en T7).
+    \item Ce surplus de couple aérodynamique accélère le rotor : c'est la \textbf{survitesse}. Le contrôleur pitch doit alors ouvrir les pales vers $\sim 10{,}5^\circ$ afin d'augmenter la pente négative $|\partial C_p / \partial \theta|$ et ramener $P_a$ vers $5{,}15\text{ MW}$.
+\end{enumerate}

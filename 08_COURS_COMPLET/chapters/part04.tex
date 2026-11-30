@@ -1,0 +1,118 @@
+\chapter{Comprendre la génératrice DFIG}
+
+\section{Principe physique d'une machine asynchrone à double alimentation}
+Une machine asynchrone (\textit{Induction Machine}) repose sur l'interaction entre deux champs magnétiques tournants :
+\begin{enumerate}
+    \item \textbf{Le stator} porte un bobinage triphasé alimenté directement par le réseau électrique à fréquence fixe $f_s = 60{,}0\text{ Hz}$ ($\omega_s = 2\pi f_s = 376{,}9911\text{ rad/s}$). Ce courant triphasé crée un champ magnétique tournant dans l'entrefer à la \textbf{vitesse de synchronisme} :
+    \begin{equation}
+        \Omega_s = \frac{\omega_s}{p} = \frac{376{,}9911}{3} = \mathbf{125{,}6637\text{ rad/s}} = \mathbf{1\,200\text{ tr/min}}
+    \end{equation}
+    où $p = 3$ est le nombre de paires de pôles ($6$ pôles).
+    \item \textbf{Le rotor bobiné et les bagues collectrices} : contrairement à une machine à cage d'écureuil où le rotor est en court-circuit, une \textbf{DFIG} (\textit{Doubly-Fed Induction Generator}) possède un enroulement triphasé au rotor accessible de l'extérieur via trois bagues et balais. Un convertisseur électronique de puissance (le \textbf{RSC}, \textit{Rotor-Side Converter}) impose au rotor des courants à la fréquence de glissement $f_r = s f_s$.
+\end{enumerate}
+Pourquoi « double alimentation » ? Parce que le stator échange de la puissance directement avec le réseau à $60\text{ Hz}$, tandis que le rotor échange simultanément une fraction de puissance via la chaîne de convertisseurs \texttt{RSC -- Bus DC -- GSC}. Cela permet à la turbine de tourner à \textbf{vitesse variable} autour de $\Omega_s$ (typiquement $\pm 30\%$) tout en maintenant le stator rigoureusement synchronisé au réseau à $60\text{ Hz}$, avec un convertisseur dimensionné pour seulement $\sim 25\text{ à }30\%$ de la puissance nominale.
+
+\section{Glissement ($s$) et régimes hyposynchrone, synchrone et hypersynchrone}
+Le \textbf{glissement} $s$ mesure l'écart relatif entre la vitesse du champ tournant statorique $\Omega_s$ et la vitesse mécanique de l'arbre génératrice $\Omega_g$ (ou, en pulsations électriques, avec $\omega_r = p \Omega_g$) :
+\begin{equation}
+    s = \frac{\Omega_s - \Omega_g}{\Omega_s} = \frac{\omega_s - \omega_r}{\omega_s} \quad [\text{sans unité}]
+\end{equation}
+Selon le signe de $s$, trois régimes physiques apparaissent (Figure~\ref{fig:dfig_principle}) :
+\begin{itemize}
+    \item \textbf{Régime hyposynchrone ($s > 0$, soit $\Omega_g < \Omega_s$)} : c'est le \textbf{point nominal du projet} ! À $1\,173{,}7\text{ tr/min}$ ($\Omega_g = 122{,}909577\text{ rad/s}$), le rotor tourne moins vite que le champ statorique :
+    \[
+        s = \frac{125{,}663706 - 122{,}909577}{125{,}663706} = \mathbf{+0{,}0219167} \quad (+2{,}192\%)
+    \]
+    La fréquence rotorique vaut $f_r = s f_s = 0{,}021917 \times 60 = \mathbf{1{,}315\text{ Hz}}$. Dans ce régime générateur, le stator injecte de la puissance au réseau ($P_s < 0$) et le rotor \textbf{absorbe} de la puissance depuis le réseau via les convertisseurs ($P_r > 0$).
+    \item \textbf{Régime synchrone ($s = 0$, soit $\Omega_g = \Omega_s = 1200\text{ tr/min}$)} : le rotor est alimenté en courant continu ($f_r = 0\text{ Hz}$).
+    \item \textbf{Régime hypersynchrone ($s < 0$, soit $\Omega_g > \Omega_s$)} : lors d'une survitesse en Zone 3 (par exemple $\Omega_{\max} = 130{,}63\text{ rad/s}$ en T7 S4, soit $s = -3{,}95\%$), le rotor tourne plus vite que le champ statorique. Le sens du transfert rotorique s'inverse : \textbf{le stator ET le rotor injectent tous deux de la puissance active vers le réseau} ($P_s < 0$ et $P_r < 0$).
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_dfig_principle.pdf}
+\caption{\textbf{Schéma conceptuel} du principe de la DFIG et de l'inversion du flux de puissance rotorique $P_r$ entre régime hyposynchrone ($s > 0$, point nominal à $+202{,}5\text{ kW}$ absorbés) et régime hypersynchrone ($s < 0$, injection vers le réseau).}
+\label{fig:dfig_principle}
+\end{figure}
+
+\section{Transformations de Clarke et Park : pourquoi le repère $d$-$q$ ?}
+En triphasé naturel $(a, b, c)$, les inductances mutuelles entre stator et rotor varient sinusoïdalement avec l'angle mécanique $\theta_r(t)$, ce qui rend les équations différentielles couplées et périodiques dans le temps. Pour les transformer en un système à \textbf{coefficients constants} (où un régime permanent sinusoïdal devient de simples constantes continues), on applique successivement :
+\begin{enumerate}
+    \item \textbf{Transformation de Clarke $(abc \to \alpha\beta)$} : projette le système triphasé équilibré sur un repère biphasé fixe. Dans ce projet, on utilise la convention \textbf{invariante en amplitude} (coefficient $\frac{2}{3}$ devant la matrice de projection). Ainsi, une tension réseau composée $V_{\text{LL,rms}} = 690\text{ V}$ correspond à une tension simple crête :
+    \begin{equation}
+        V_{s,\text{crête}} = V_{\text{LL,rms}} \sqrt{\frac{2}{3}} = 690 \sqrt{\frac{2}{3}} = \mathbf{563{,}3826\text{ V}}
+    \end{equation}
+    C'est pourquoi les formules de puissance triphasée portent un facteur exact $\mathbf{1{,}5 = \frac{3}{2}}$.
+    \item \textbf{Transformation de Park $(\alpha\beta \to dq)$} : fait tourner le repère biphasé à la vitesse synchrone $\omega_s$. En \textbf{orientation tension statorique (SVO, \textit{Stator Voltage Orientation})} utilisée dans le code Simulink du projet, l'axe $d$ est aligné sur le vecteur tension statorique :
+    \[
+        v_{ds} = \mathbf{563{,}3826\text{ V}}, \qquad v_{qs} = \mathbf{0{,}0\text{ V}}
+    \]
+    \emph{Remarque d'audit :} Certains développements pédagogiques du mémoire (§4.3 du rapport final) utilisent la convention SFOC (\textit{Stator Flux Orientation}, $\psi_{qs} = 0$, $v_{qs} \approx V_s$). Comme le solveur Simulink intègre le système complet à 4 états sans négliger $R_s$ ni aucun terme croisé, les grandeurs physiques ($T_{\text{em}}, P_s, P_r, Q_s$) sont rigoureusement identiques entre SVO et SFOC (simple rotation de repère d'environ $90^\circ$).
+\end{enumerate}
+
+\section{Équations électriques, flux magnétiques et matrice d'inductances}
+Dans le repère $d$-$q$ tournant à $\omega_s$ (toutes grandeurs rotoriques ramenées au stator), les quatre équations différentielles des flux magnétiques $(\psi_{ds}, \psi_{qs}, \psi_{dr}, \psi_{qr})$ intégrées dans le bloc \texttt{FluxIntegrator} sont :
+\begin{align}
+    \frac{\mathrm{d}\psi_{ds}}{\mathrm{d}t} &= v_{ds} - R_s i_{ds} + \omega_s \psi_{qs} \\
+    \frac{\mathrm{d}\psi_{qs}}{\mathrm{d}t} &= v_{qs} - R_s i_{qs} - \omega_s \psi_{ds} \\
+    \frac{\mathrm{d}\psi_{dr}}{\mathrm{d}t} &= v_{dr} - R_r i_{dr} + (\omega_s - \omega_r) \psi_{qr} \\
+    \frac{\mathrm{d}\psi_{qr}}{\mathrm{d}t} &= v_{qr} - R_r i_{qr} - (\omega_s - \omega_r) \psi_{dr}
+\end{align}
+où $R_s, R_r$ sont les résistances statorique et rotorique ($\Omega$), $\omega_r = p \Omega_g$ la pulsation électrique rotorique, et $\omega_{\text{slip}} = \omega_s - \omega_r = s \omega_s$ la pulsation de glissement.
+
+Les flux et courants sont liés linéairement (sans saturation magnétique) par les inductances propres $L_s = L_{ls} + L_m$ et $L_r = L_{lr} + L_m$ et l'inductance magnétisante mutuelle $L_m$ :
+\[
+    \begin{bmatrix} \psi_{ds} \\ \psi_{dr} \end{bmatrix} = \begin{bmatrix} L_s & L_m \\ L_m & L_r \end{bmatrix} \begin{bmatrix} i_{ds} \\ i_{dr} \end{bmatrix}, \qquad
+    \begin{bmatrix} \psi_{qs} \\ \psi_{qr} \end{bmatrix} = \begin{bmatrix} L_s & L_m \\ L_m & L_r \end{bmatrix} \begin{bmatrix} i_{qs} \\ i_{qr} \end{bmatrix}
+\]
+En posant le déterminant $\delta = L_s L_r - L_m^2 > 0$, le bloc \texttt{CurrentsAndTorque} inverse cette relation à chaque pas pour obtenir les courants à partir des 4 états de flux :
+\begin{equation}
+    i_{ds} = \frac{L_r \psi_{ds} - L_m \psi_{dr}}{\delta}, \quad
+    i_{dr} = \frac{L_s \psi_{dr} - L_m \psi_{ds}}{\delta}, \quad
+    i_{qs} = \frac{L_r \psi_{qs} - L_m \psi_{qr}}{\delta}, \quad
+    i_{qr} = \frac{L_s \psi_{qr} - L_m \psi_{qs}}{\delta}
+\end{equation}
+
+\section{Couple électromagnétique et bilan de puissances stator/rotor}
+Le couple électromagnétique développé par la machine vaut :
+\begin{equation}
+    T_{\text{em}} = \frac{3}{2} p (\psi_{ds} i_{qs} - \psi_{qs} i_{ds}) \quad [\text{N}\cdot\text{m}]
+\end{equation}
+En mode génératrice, $T_{\text{em}} < 0$ (couple résistant freinant l'arbre). Les puissances actives et réactives aux bornes stator et rotor (en convention récepteur) valent :
+\begin{align}
+    P_s &= \frac{3}{2}(v_{ds} i_{ds} + v_{qs} i_{qs}), & Q_s &= \frac{3}{2}(v_{qs} i_{ds} - v_{ds} i_{qs}) \\
+    P_r &= \frac{3}{2}(v_{dr} i_{dr} + v_{qr} i_{qr}), & P_{\text{export}} &= -(P_s + P_r)
+\end{align}
+
+\exemple{Point d'équilibre nominal vérifié à $t = 5{,}0\text{ s}$ (\texttt{phase55\_simulink\_results.json})}{%
+Avec $v_{ds} = 563{,}3826\text{ V}$, $v_{qs} = 0$, $v_{dr} = 21{,}274\text{ V}$, $v_{qr} = 1{,}520\text{ V}$ et $\Omega_g = 122{,}909585\text{ rad/s}$ ($s = +2{,}1917\%$) :
+\begin{itemize}
+    \item $T_{\text{em}} = -41\,875{,}87\text{ N}\cdot\text{m}$, $P_{\text{méca}} = T_{\text{drive}} \Omega_g = +5\,146\,946{,}00\text{ W}$.
+    \item $P_s = -5\,202\,489{,}88\text{ W}$ (fournis au réseau), $P_r = +202\,489{,}96\text{ W}$ (absorbés par le rotor), $Q_s = +1\,681\,596{,}62\text{ var}$.
+    \item \textbf{Puissance exportée nette} : $P_{\text{export}} = -(-5\,202\,489{,}88 + 202\,489{,}96) = \mathbf{4\,999\,999{,}92\text{ W}}$ ($\approx 5{,}000\text{ MW}$).
+    \item \textbf{Vérification du signe de la puissance d'entrefer rotorique} : $P_{\text{ag},s} = \Omega_s T_{\text{em}} = -5\,262\,277{,}21\text{ W}$ et $P_{\text{ag},r} = -s \Omega_s T_{\text{em}} = (\Omega_g - \Omega_s) T_{\text{em}} = \mathbf{+115\,331{,}22\text{ W} > 0}$. Avec les pertes Joule $P_{\text{cu},s} = 59\,787{,}34\text{ W}$ et $P_{\text{cu},r} = 87\,158{,}74\text{ W}$, on vérifie $P_r = P_{\text{ag},r} + P_{\text{cu},r} = +202\,489{,}96\text{ W}$ à $10^{-8}\text{ W}$ près !
+\end{itemize}}
+
+\section{Convertisseurs RSC/GSC et dynamique du bus continu ($V_{\text{dc}}$)}
+En théorie complète d'une DFIG :
+\begin{itemize}
+    \item Le \textbf{RSC} (côté rotor) contrôle indépendamment le couple $T_{\text{em}}$ (ou $P_s$) et la puissance réactive statorique $Q_s$ en appliquant $(v_{dr}, v_{qr})$.
+    \item Le \textbf{bus continu} stocke l'énergie dans un condensateur $C_{\text{dc}}$ selon $\frac{1}{2} C_{\text{dc}} \frac{\mathrm{d}(V_{\text{dc}}^2)}{\mathrm{d}t} = P_{\text{GSC}} - P_r$ (hors pertes).
+    \item Le \textbf{GSC} (côté réseau) régule la tension $V_{\text{dc}}$ à sa consigne (par ex. $1\,150\text{ V}$) afin de transférer $P_r$ entre le rotor et le réseau à facteur de puissance unitaire.
+\end{itemize}
+\textbf{Dans le projet Simulink actuel}, le bus DC et les commutations PWM du RSC/GSC ne sont \textbf{pas modélisés} : le RSC est idéalisé en source de tension directe $(v_{dr}, v_{qr})$ via une loi Jacobienne linéaire autour du point nominal, et $P_r$ est supposée transitée instantanément au réseau ($P_{\text{export}} = -(P_s + P_r)$).
+
+\section{Unités SI vs Per-Unit (Phase 25), initialisation et stabilité}
+Les paramètres électriques de la DFIG du projet proviennent du dimensionnement en per-unit de la \textbf{Phase 25} sur la base $S_b = 6{,}0\text{ MVA}$, $V_{\text{LL,rms}} = 690\text{ V}$, $\omega_s = 376{,}9911\text{ rad/s}$ :
+\[
+    Z_b = \frac{V_{\text{LL}}^2}{S_b} = \frac{690^2}{6\times 10^6} = 0{,}07935\ \Omega, \qquad L_b = \frac{Z_b}{\omega_s} = 0{,}21048\text{ mH}
+\]
+d'où $R_s = 0{,}012\text{ pu} = 0{,}9522\text{ m}\Omega$, $R_r = 0{,}018\text{ pu} = 1{,}4283\text{ m}\Omega$, $L_{ls} = 0{,}10\text{ pu} = 0{,}02105\text{ mH}$, $L_{lr} = 0{,}08\text{ pu} = 0{,}01684\text{ mH}$ et $L_m = 3{,}00\text{ pu} = 0{,}63145\text{ mH}$.
+Les conditions initiales des 4 flux ($\psi_{ds0} = +0{,}005026$, $\psi_{qs0} = -1{,}509968$, $\psi_{dr0} = +0{,}241856$, $\psi_{qr0} = -1{,}473728\text{ Wb}$) sont calculées analytiquement à $\mathrm{d}\psi/\mathrm{d}t = 0$, garantissant un démarrage sans transitoire parasite à $t = 0\text{ s}$ (saut de couple initial $= 3{,}05\times 10^{-5}\text{ N}\cdot\text{m}$).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/chart3_dfig_phase55b.png}
+\caption{Réponse temporelle complète des grandeurs DFIG $d$-$q$ en Phase 5.5b (Zone 2, échelon $10{,}6 \to 11{,}5\text{ m/s}$ à $t = 2\text{ s}$, fichier \texttt{phase55b\_simulink\_timeseries\_variable.csv}) : seule archive CSV du projet contenant toutes les variables électriques internes.}
+\label{fig:dfig_phase55b}
+\end{figure}

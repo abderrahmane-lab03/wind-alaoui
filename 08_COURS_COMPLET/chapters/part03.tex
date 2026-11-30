@@ -1,0 +1,92 @@
+\chapter{Dynamique mécanique et commande}
+
+\section{Couple, vitesse angulaire, inertie et multiplicateur}
+En mécanique du solide en rotation autour d'un axe fixe, l'analogue de la seconde loi de Newton ($F = m a$) relie l'accélération angulaire $\dot{\Omega}$ au moment d'inertie $J$ ($\text{kg}\cdot\text{m}^2$) et à la somme des couples ($\text{N}\cdot\text{m}$) appliqués à l'arbre :
+\begin{equation}
+    J \frac{\mathrm{d}\Omega}{\mathrm{d}t} = \sum T_{\text{ext}}
+\end{equation}
+Un multiplicateur idéal sans perte ($\eta_{\text{gb}} = 1$) de rapport $N = 97{,}0$ impose deux relations cinématique et dynamique simultanées entre l'arbre lent (LSS, indice $r$ ou $\text{rot}$) et l'arbre rapide (HSS, indice $g$) :
+\begin{equation}
+    \Omega_g = N \cdot \Omega_{\text{rot}}, \qquad T_{\text{HSS}} = \frac{T_{\text{LSS}}}{N}
+\end{equation}
+Ainsi, le produit puissance est conservé : $P = T_{\text{LSS}} \Omega_{\text{rot}} = (N T_{\text{HSS}})(\Omega_g / N) = T_{\text{HSS}} \Omega_g$.
+
+\section{Dérivation de l'inertie équivalente ramenée à l'arbre rapide ($J_{\text{eq}}$)}
+Dans tous les modèles intégrés Simulink du projet, la dynamique mécanique est réduite à un \textbf{modèle rigide à 1 masse} écrit dans le repère de l'arbre rapide (HSS). Pour trouver l'inertie équivalente $J_{\text{eq}}$ vue par la génératrice, écrivons la conservation de l'énergie cinétique totale des masses tournantes (rotor lent + génératrice rapide) :
+\begin{equation}
+    E_c = \frac{1}{2} J_{\text{rotor}} \Omega_{\text{rot}}^2 + \frac{1}{2} J_{\text{gen}} \Omega_g^2
+\end{equation}
+En remplaçant $\Omega_{\text{rot}} = \Omega_g / N$ :
+\begin{equation}
+    E_c = \frac{1}{2} J_{\text{rotor}} \left(\frac{\Omega_g}{N}\right)^2 + \frac{1}{2} J_{\text{gen}} \Omega_g^2 = \frac{1}{2} \underbrace{\left( J_{\text{gen}} + \frac{J_{\text{rotor}}}{N^2} \right)}_{J_{\text{eq}}} \Omega_g^2
+\end{equation}
+On obtient ainsi la formule exacte de réflexion d'inertie :
+\begin{equation}
+    J_{\text{eq}} = J_{\text{gen}} + \frac{J_{\text{rotor}}}{N^2} \quad [\text{kg}\cdot\text{m}^2]
+\end{equation}
+
+\alerte{Correction majeure d'inertie dans l'historique du projet (Phase 5.5b2-R)}{%
+Une erreur d'attribution initiale avait conduit les modèles Phase 5.5, 5.5b et 5.5b2 pré-R à n'injecter dans $J_{\text{rotor}}$ que l'inertie du \textbf{moyeu seul} ($115\,926\text{ kg}\cdot\text{m}^2$) au lieu de celle du \textbf{rotor complet} (3 pales + moyeu = $38\,759\,228\text{ kg}\cdot\text{m}^2$, NREL Table 4-1) :
+\begin{align*}
+    J_{\text{eq,pré-R}} &= 534{,}116 + \frac{115\,926}{97^2} = 534{,}116 + 12{,}320757 = \mathbf{546{,}436757\text{ kg}\cdot\text{m}^2} \quad (H = 0{,}825\text{ s}) \\
+    J_{\text{eq,corrigé}} &= 534{,}116 + \frac{38\,759\,228}{97^2} = 534{,}116 + 4\,119{,}378042 = \mathbf{4\,653{,}494042\text{ kg}\cdot\text{m}^2} \quad (H = 7{,}03\text{ s})
+\end{align*}
+Le facteur multiplicatif réel vaut $4\,653{,}49 / 546{,}44 = \mathbf{8{,}516}$ ! La constante d'inertie normalisée $H = \frac{\frac{1}{2} J_{\text{eq}} \Omega_{\text{ref}}^2}{P_{\text{nom}}} = \frac{35{,}149\text{ MJ}}{5{,}0\text{ MW}} = \mathbf{7{,}03\text{ s}}$ redevient conforme aux éoliennes offshore multi-mégawatts.}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/chart2_inertia_impact.png}
+\caption{Impact mesuré sur le scénario S4 de la correction d'inertie $J_{\text{eq}}$ (gains Jonkman initiaux) : avec $546{,}44\text{ kg}\cdot\text{m}^2$, le rotor s'emballe à $+17{,}79\%$ et sature l'actionneur pitch à $+8{,}0^\circ/\text{s}$ ; avec $4\,653{,}49\text{ kg}\cdot\text{m}^2$, la réponse s'amortit à $+11{,}52\%$ sans saturation ($2{,}25^\circ/\text{s}$).}
+\label{fig:inertia_impact}
+\end{figure}
+
+\section{Équation dynamique de rotation et bilan des couples}
+L'équation différentielle effectivement intégrée à chaque pas de temps $\Delta t = 1{,}0\text{ ms}$ par le bloc \texttt{SpeedIntegrator} dans \texttt{Mechanical\_Drivetrain} est :
+\begin{equation}
+    J_{\text{eq}} \frac{\mathrm{d}\Omega_g}{\mathrm{d}t} = T_{\text{drive,HSS}}(t) + T_{\text{em}}(t) - f_v \Omega_g
+    \label{eq:mech_ode}
+\end{equation}
+avec :
+\begin{itemize}
+    \item $T_{\text{drive,HSS}} = \min\!\left(\frac{T_{\text{aero,LSS}}}{97},\ \frac{P_{\text{limit}}}{\Omega_g}\right) > 0$ : couple moteur transmis par l'aérodynamique après passage dans le limiteur protecteur \texttt{TorqueLimiter} ($P_{\text{limit}} = 5{,}1469\text{ MW}$ en Phase 5.5b, porté à $1{,}25 \times 5{,}1469 = \mathbf{6{,}4337\text{ MW}}$ en T1–T8).
+    \item $T_{\text{em}} < 0$ : couple électromagnétique résistant de la DFIG (négatif en mode génératrice, valeur nominale $T_{\text{base}} = -41\,875{,}87\text{ N}\cdot\text{m}$).
+    \item $f_v = 0{,}0\text{ N}\cdot\text{m}\cdot\text{s/rad}$ : aucun frottement visqueux modélisé sur l'arbre.
+\end{itemize}
+En \textbf{régime permanent} ($\frac{\mathrm{d}\Omega_g}{\mathrm{d}t} = 0$), on a l'équilibre exact $T_{\text{drive,HSS}} = -T_{\text{em}}$. En \textbf{régime transitoire} lors d'une rafale ($T_{\text{drive,HSS}} > |T_{\text{em}}|$), le couple net positif provoque $\frac{\mathrm{d}\Omega_g}{\mathrm{d}t} > 0$, c'est-à-dire une \textbf{survitesse}.
+
+\section{Dynamique de l'actionneur pitch et régulation PI / PID}
+Dans la réalité comme dans le modèle Simulink (\texttt{Pitch\_Controller}), les pales (pesant près de $17{,}7\text{ tonnes}$ chacune sur la NREL 5 MW) ne peuvent pas tourner instantanément. L'actionneur est modélisé par un \textbf{système du premier ordre} de constante de temps $\tau_p = 0{,}10\text{ s}$, suivi d'une saturation stricte sur la vitesse de variation et sur l'angle :
+\begin{equation}
+    \dot{\theta}_{\text{act}} = \operatorname{sat}_{[-8;\ +8]\ ^\circ/\text{s}}\!\left(\frac{\theta_{\text{cmd}} - \theta_{\text{act}}}{\tau_p}\right), \qquad \theta_{\text{cmd}} \in [0^\circ,\ 90^\circ]
+\end{equation}
+
+\subsection{Commande PI en Zone 2 (couple DFIG) : erreur, gains et anti-windup}
+En Zone 2 ($\theta = 0^\circ$), la vitesse de la génératrice $\Omega_g$ est régulée autour de $\Omega_{\text{ref}} = 122{,}9096\text{ rad/s}$ par un correcteur Proportionnel-Intégral (PI) agissant sur le couple de référence $T_{\text{em,ref}}$ :
+\begin{equation}
+    e_\omega = \Omega_g - \Omega_{\text{ref}}, \qquad T_{\text{em,raw}} = T_{\text{base}} - K_p e_\omega - K_i \int e_\omega\,\mathrm{d}t
+\end{equation}
+Les signes négatifs devant $K_p$ et $K_i$ sont essentiels : si $\Omega_g > \Omega_{\text{ref}}$ ($e_\omega > 0$), $T_{\text{em,raw}}$ devient \textbf{plus négatif}, ce qui freine davantage la génératrice.
+Les gains ont été calculés analytiquement en Phase 55B.1 par placement de pôles du 2\textsuperscript{e} ordre ($\zeta = 0{,}90$, temps de réponse à $1\%$ $t_s = 1{,}0\text{ s} \Rightarrow \omega_n = \frac{4{,}6}{\zeta t_s} = 5{,}1111\text{ rad/s}$) pour $J_{\text{eq}} = 546{,}44\text{ kg}\cdot\text{m}^2$ :
+\[
+    K_p = 2 \zeta \omega_n J_{\text{eq}} = \mathbf{5\,027{,}22\text{ N}\cdot\text{m}/(\text{rad/s})}, \qquad K_i = \omega_n^2 J_{\text{eq}} = \mathbf{14\,274{,}82\text{ N}\cdot\text{m}/\text{rad}}.
+\]
+Lorsque la commande sature à $T_{\min} = -47\,402{,}9\text{ N}\cdot\text{m}$ ou en Zone 3, un \textit{tracking anti-windup} (constante $T_t = K_p / K_i = 0{,}3522\text{ s}$) empêche l'intégrateur de diverger : $\dot{x}_{\text{int}} = e_\omega - \frac{1}{T_t K_i}(T_{\text{em,ref}} - T_{\text{em,raw}})$. De plus, un raccordement lisse par polynôme d'Hermite $C^1$ $w(\theta) = 3\bar{\theta}^2 - 2\bar{\theta}^3$ sur $\theta \in [0{,}2^\circ ; 1{,}2^\circ]$ bascule doucement la consigne de couple vers $T_{\text{base}}$.
+
+\subsection{Commande PID Gain-Scheduled en Zone 3 (T7)}
+En Zone 3, le régulateur de calage \texttt{PitchControlLogic} travaille sur la vitesse filtrée $\Omega_{\text{gf}}$ (filtre passe-bas du 1\textsuperscript{er} ordre à $f_c = 0{,}40\text{ Hz}$ en T7, soit $\tau_f = 0{,}3979\text{ s}$, contre $0{,}25\text{ Hz}$ initialement). Comme l'efficacité aérodynamique $|\partial P_a / \partial \theta|$ augmente fortement quand les pales s'ouvrent, les gains sont divisés par le facteur d'ordonnancement (\textit{Gain Scheduling}) $G_K(\theta)$ :
+\begin{equation}
+    G_K(\theta) = \frac{1}{1 + \theta_{\text{act}} / \theta_k} \quad (\theta_k = 6{,}302336^\circ)
+\end{equation}
+La loi de commande T7 combine trois actions + anti-windup conditionnel DISCON :
+\begin{equation}
+    \theta_{\text{raw,T7}} = G_K(\theta)\Big( K_{p0}(\Omega_{\text{gf}} - \Omega_{\text{ref}}) + K_{i0} x_{\text{int}} + K_{d0} \dot{\Omega}_{\text{gf}} \Big)
+\end{equation}
+avec $K_{p0} = 2{,}9500\ ^\circ/(\text{rad/s})$, $K_{i0} = 0{,}5500\ ^\circ/\text{rad}$ et $K_{d0} = 1{,}1738\ ^\circ/(\text{rad/s}^2)$. Notez l'élégance numérique : la dérivée filtrée $\dot{\Omega}_{\text{gf}} = (\Omega_g - \Omega_{\text{gf}})/\tau_f$ est déjà disponible sans dérivateur pur !
+
+\section{Causes physiques réelles de la survitesse dans le projet}
+L'audit des simulations \texttt{T7} sur la rampe critique S4 ($11{,}4 \to 15{,}0\text{ m/s}$ en $3{,}6\text{ s}$) établit un résultat contre-intuitif mais fondamental : \textbf{la survitesse de $+6{,}2842\%$ en T7 n'est pas due à une saturation de la vitesse d'actionneur} ($|\dot{\theta}|_{\max} = 3{,}6179^\circ/\text{s} < 8{,}0^\circ/\text{s}$, soit $45{,}2\%$ de la butée). Elle provient de trois causes causales cumulées :
+\begin{enumerate}
+    \item \textbf{Retard de phase du filtre passe-bas} ($f_c = 0{,}40\text{ Hz} \Rightarrow \tau_f = 0{,}398\text{ s}$) : $\Omega_{\text{gf}}$ accuse un retard sur l'accélération réelle $\Omega_g$ au début de la rafale.
+    \item \textbf{Nature causale rétroactive} : un régulateur feedback doit attendre que l'erreur $\Omega_{\text{gf}} - \Omega_{\text{ref}}$ se creuse pour commencer à ouvrir les pales ; pendant ce temps, la puissance aérodynamique monte déjà à $7{,}04\text{ MW}$.
+    \item \textbf{Plafond de couple génératrice} : le couple résistant DFIG est borné ($|T_{\text{em}}| \le 47{,}4\text{ kN}\cdot\text{m}$), laissant le surplus d'énergie mécanique accélérer le rotor ($\Delta E_c = 4{,}1433\text{ MJ}$).
+\end{enumerate}

@@ -1,0 +1,64 @@
+\chapter{Rôle du multiplicateur et dynamique mécanique}
+
+\section{Le problème concret : adapter la vitesse et prévoir les accélérations}
+Deux questions mécaniques se posent dès qu'on relie les pales à la génératrice :
+\begin{enumerate}
+    \item Les pales tournent très lentement ($12{,}1\text{ tr/min}$), alors qu'une génératrice compacte veut tourner vite ($\sim 1\,200\text{ tr/min}$) : comment adapter ces deux vitesses ?
+    \item Quand une rafale frappe les pales, à quelle vitesse l'arbre accélère-t-il ? Autrement dit, quelle est son \textbf{inertie} ?
+\end{enumerate}
+
+\analogie{Les vitesses du vélo et la roue de manège}{%
+\begin{itemize}
+    \item \textbf{Le multiplicateur ($N = 97$)} fonctionne comme le grand plateau du pédalier face au petit pignon arrière d'un vélo : un tour de pédalier (les pales) fait faire presque $100$ tours à la roue arrière (la génératrice).
+    \item \textbf{L'inertie ($J$)} est la « lourdeur » à faire tourner ou à arrêter : un manège lourd plein d'enfants met du temps à démarrer quand on le pousse, mais une fois lancé, il est difficile à freiner.
+\end{itemize}}
+
+\section{Le multiplicateur et la réflexion d'inertie ($J_{\text{eq}}$)}
+Dans ce projet, on ramène toute la mécanique sur un seul axe : celui de l'arbre rapide (HSS), avec le rapport $N = 97{,}0$ :
+\[
+    \Omega_g = 97 \cdot \Omega_{\text{rot}}, \qquad T_{\text{HSS}} = \frac{T_{\text{LSS}}}{97}
+\]
+Pour savoir quelle inertie équivalente $J_{\text{eq}}$ (en $\text{kg}\cdot\text{m}^2$) freine l'accélération de l'arbre rapide, on écrit que l'énergie cinétique totale du rotor lent et de la génératrice rapide doit rester identique :
+\[
+    \frac{1}{2} J_{\text{rotor}} \Omega_{\text{rot}}^2 + \frac{1}{2} J_{\text{gen}} \Omega_g^2 = \frac{1}{2} \left(J_{\text{gen}} + \frac{J_{\text{rotor}}}{N^2}\right) \Omega_g^2
+\]
+D'où la formule fondamentale du modèle mécanique à 1 masse :
+\begin{equation}
+    J_{\text{eq}} = J_{\text{gen}} + \frac{J_{\text{rotor}}}{N^2} \quad [\text{kg}\cdot\text{m}^2]
+\end{equation}
+
+\section{L'équation dynamique de rotation et le bilan des couples}
+À chaque milliseconde, l'arbre rapide obéit à l'équilibre entre le couple moteur du vent ($T_{\text{drive,HSS}} > 0$) et le couple résistant de la génératrice ($T_{\text{em}} < 0$) :
+\begin{equation}
+    J_{\text{eq}} \frac{\mathrm{d}\Omega_g}{\mathrm{d}t} = T_{\text{drive,HSS}}(t) + T_{\text{em}}(t)
+\end{equation}
+\begin{itemize}
+    \item \textbf{En régime permanent} ($\frac{\mathrm{d}\Omega_g}{\mathrm{d}t} = 0$) : le frein électrique équilibre exactement la poussée du vent ($T_{\text{drive,HSS}} = |T_{\text{em}}|$), la vitesse est constante.
+    \item \textbf{En régime transitoire (rafale)} : $T_{\text{drive,HSS}}$ devient plus grand que $|T_{\text{em}}|$, donc $\frac{\mathrm{d}\Omega_g}{\mathrm{d}t} > 0$ : la génératrice accélère (\textbf{survitesse}).
+\end{itemize}
+
+\section{Lien avec l'histoire réelle du projet : l'erreur d'inertie corrigée}
+Dans les premières versions du projet (Phases 5.5, 5.5b et 5.5b2 pré-R), seule l'inertie du \textbf{moyeu} ($115\,926\text{ kg}\cdot\text{m}^2$) avait été prise en compte au lieu du \textbf{rotor complet} (3 pales + moyeu = $38\,759\,228\text{ kg}\cdot\text{m}^2$) :
+\begin{itemize}
+    \item \textbf{Avant correction :} $J_{\text{eq}} = 534{,}116 + \frac{115\,926}{97^2} = \mathbf{546{,}44\text{ kg}\cdot\text{m}^2}$ (beaucoup trop léger !).
+    \item \textbf{Après correction (Phase 5.5b2-R, fichier \texttt{nrel5mw\_dfig\_pitch\_config\_corrected.m}) :}
+    \[
+        J_{\text{eq}} = 534{,}116 + \frac{38\,759\,228}{97^2} = \mathbf{4\,653{,}494\text{ kg}\cdot\text{m}^2} \quad (8{,}5\times \text{ plus lourd !})
+    \]
+\end{itemize}
+La Figure~\ref{fig:m5_inertia} montre l'effet réel sur la simulation S4 : avec la bonne inertie, le rotor s'emballe nettement moins ($+11{,}52\%$ au lieu de $+17{,}79\%$) et le mécanisme d'inclinaison des pales ne sature plus.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\textwidth]{figures/chart2_inertia_impact.png}
+\caption{Effet réel de la correction d'inertie $J_{\text{eq}}$ sur la simulation S4 : un rotor $8{,}5\times$ plus inerte amortit l'accélération et évite la saturation artificielle à $+8{,}0^\circ/\text{s}$.}
+\label{fig:m5_inertia}
+\end{figure}
+
+\section{Autoévaluation et exercice corrigé}
+\textbf{Questions :} (1) Pourquoi divise-t-on $J_{\text{rotor}}$ par $N^2$ et non par $N$ ? (2) Que vaut $\frac{\mathrm{d}\Omega_g}{\mathrm{d}t}$ si $T_{\text{drive,HSS}} = 50\,000\text{ N}\cdot\text{m}$ et $T_{\text{em}} = -41\,876\text{ N}\cdot\text{m}$ ?
+
+\exemple{Exercice 5.1 --- Accélération en début de rafale}{%
+Calculez l'accélération initiale $\frac{\mathrm{d}\Omega_g}{\mathrm{d}t}$ avec $J_{\text{eq}} = 4\,653{,}49\text{ kg}\cdot\text{m}^2$, $T_{\text{drive}} = 50\,000\text{ N}\cdot\text{m}$ et $T_{\text{em}} = -41\,876\text{ N}\cdot\text{m}$.
+\par\smallskip
+\textbf{Correction :} $\frac{\mathrm{d}\Omega_g}{\mathrm{d}t} = \frac{50\,000 - 41\,876}{4\,653{,}49} = \frac{8\,124}{4\,653{,}49} \approx \mathbf{+1{,}746\text{ rad/s}^2}$. En 1 seconde à ce rythme, la vitesse augmente de $1{,}75\text{ rad/s}$.}
